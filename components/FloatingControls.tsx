@@ -297,7 +297,7 @@ export default function FloatingControls() {
                                     <Send className="w-3.5 h-3.5" />
                                 </motion.button>
                             </div>
-                            <p className="text-center text-[9px] text-gray-400 mt-2">Powered by Gemini AI · Muhammad Essa's Portfolio</p>
+                            <p className="text-center text-[9px] text-gray-400 mt-2">Powered by Mr Gokoo  · Muhammad Essa's Portfolio</p>
                         </div>
                     </motion.div>
                 )}

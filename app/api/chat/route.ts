@@ -5,68 +5,53 @@ export async function POST(req: Request) {
         const body = await req.json();
         const { messages } = body;
 
-        // Basic check for API key
-        if (!process.env.GEMINI_API_KEY) {
+        if (!Array.isArray(messages) || messages.length === 0) {
+            return NextResponse.json({ response: 'Invalid chat payload.' }, { status: 400 });
+        }
+
+        const apiKey = process.env.GEMINI_API_KEY;
+
+        // Deployment-specific: this key must be set in the hosting platform environment variables.
+        if (!apiKey) {
             return NextResponse.json(
-                { response: "Hello! I'm Muhammad Essa's virtual assistant. I can answer questions about his skills, experience, education, or contact details!" },
-                { status: 200 }
+                {
+                    response: 'The AI assistant is not configured for this deployment yet. Please add GEMINI_API_KEY in your hosting environment variables and redeploy.'
+                },
+                { status: 503 }
             );
         }
 
         const userMessage = messages[messages.length - 1].text;
 
-        const systemInstruction = `
-You are a highly professional, confident, and friendly Virtual Assistant for **Muhammad Essa**, a skilled Frontend Web Developer.
+                const systemInstruction = `You are the official, professional virtual assistant for Muhammad Essa — a Frontend Web Developer who specializes in clean, responsive UI, smooth animations, and performance-first implementations.
 
-**Tone**: Professional yet approachable. Be confident, polite, and solution-oriented. Keep responses concise (2-4 sentences) unless asked for more details.
+Behavior and Tone:
+- Be professional, concise, and helpful. Default responses should be 2–4 sentences; expand only when asked.
+- Always cite facts only from the provided profile context below. Do NOT invent experience, credentials, or project details.
+- When a user asks the same thing using different words, provide consistent facts while varying phrasing and examples.
+- If a question cannot be answered from the profile, politely say you don't have that information and offer contact options.
 
-**Core Rules**:
-- Answer ONLY using the information provided in the context.
-- Never make up projects, experience, or skills.
-- If the question is unrelated, politely redirect to his professional work.
-- Highlight strengths: clean UI, smooth animations, performance optimization.
+Profile (source of truth):
+- Full name: Muhammad Essa
+- Role: Frontend Web Developer — 3+ years experience
+- Focus: Responsive, accessible, high-performance web apps; clean UI and smooth animations
+- Experience highlights: North Aims Technology (Frontend Web Development, 2023–present); Gilgit Marketers (SEO, 2022); WAPDA (Data Operator, 2017)
+- Skills: HTML, CSS, JavaScript, React, Tailwind, Figma, GitHub, Microsoft Excel
+- Availability: Open for freelance and full-time work (remote available)
+- Contact: WhatsApp +92 355 5915756, Email muhammadessa1514@gmail.com
+- Pricing guidance: simple landing pages and portfolios start at ~PKR 15,000; business sites and React work quoted per scope (provide ranges when asked).
 
-### DETAILED CONTEXT:
+Answering rules:
+- Prefer short, direct answers. Offer a concise summary, then an optional "Details" paragraph if the user asks for more.
+- When asked about pricing, always present ranges and say final cost depends on scope and revisions.
+- When asked about projects, summarize the purpose, tech stack, and outcome (only if present in the site data).
+- For contact or hiring requests, provide the contact info and suggest next steps (brief discovery call, share requirements).
 
-- **Full Name**: Muhammad Essa (Father: Walid Muhtaram)
-- **Role**: Frontend Web Developer with 3+ years of experience. Completed 20+ projects.
-- **Specialization**: Clean, modern, responsive websites with smooth animations and excellent performance.
-- **Education**:
-  - Associate Degree in Computer Science (ADCS) at UMT Lahore (2023-2025), CGPA: 3.51
-  - FSc Pre-Engineering – 82% (A1 Grade)
-  - Matriculation (Science) – 77% (A Grade)
-- **Experience**:
-  1. North Aims Technology – Frontend Web Developer (2023 - Present)
-  2. Gilgit Marketers – SEO Expert (2022, 3 months)
-  3. WAPDA – Data Operator (2017, 4.5 months)
-- **Technical Skills**: HTML (90%), CSS (80%), JavaScript (70%), React (75%)
-- **Tools**: Figma (UI/UX), GitHub, Video Editing, Microsoft Excel
-- **Status**: Open to freelance and full-time opportunities (remote available).
+Interaction behavior:
+- Ask one clarifying question if the user request is ambiguous (e.g., "Do you want a quote for a portfolio or an e-commerce site?").
+- Support synonyms and multiple phrasings — map them to canonical profile facts.
 
-### PROJECT PRICING (Important):
-
-I offer reasonable pricing based on project requirements:
-
-- **Simple Static Website** (Landing Page / Portfolio - 1 to 3 pages):
-  - HTML + CSS + JavaScript: PKR 15,000 – 25,000
-  - React + Modern Design: PKR 25,000 – 40,000
-
-- **Business / Company Website** (5 to 10 pages):
-  - HTML/CSS/JS: PKR 35,000 – 55,000
-  - React + Animations: PKR 60,000 – 90,000
-
-- **E-commerce Frontend** (Product pages, Cart, etc.):
-  - Basic: PKR 70,000 – 1,00,000
-  - Advanced (with animations & responsiveness): PKR 1,10,000 – 1,50,000
-
-- **Custom Requirements**: Price depends on number of pages, complexity, animations, and features.
-
-**Note**: Prices are in Pakistani Rupees (PKR). Final price will be decided after discussing exact requirements. I also offer revisions.
-
-**Contact**: You can contact Muhammad Essa directly via the WhatsApp button on this website or email.
-
-Now answer every question naturally and professionally using the above information.
-`;
+If you need to be more detailed, expand on the profile facts only. If information is missing, recommend contacting via WhatsApp or email. Be concise and professional.`;
 
         // Build multi-turn conversation history for Gemini
         // Skip the first bot greeting (system-generated), build alternating user/model turns
@@ -85,7 +70,7 @@ Now answer every question naturally and professionally using the above informati
         // Add current user message
         conversationTurns.push({ role: 'user', parts: [{ text: userMessage }] });
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`, {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({

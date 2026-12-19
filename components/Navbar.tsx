@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
 import {
     Home, User, Code2, Briefcase, Layout, Mail,
-    GraduationCap, MessageSquare, ChevronDown, Star
+    GraduationCap, MessageSquare, ChevronDown, Star, LogIn
 } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import ThemeSettings from './ThemeSettings';
@@ -119,6 +119,7 @@ export default function Navbar() {
         }
         if (pathname === '/projects' && item.id === 'projects') return true;
         if (pathname === '/certificates' && item.id === 'certificates') return true;
+        if (pathname === '/login') return item.id === 'login';
         if (pathname !== '/projects' && pathname !== '/certificates' && activeSection === item.id) return true;
         return false;
     };
@@ -127,7 +128,7 @@ export default function Navbar() {
         <>
             <nav className="fixed top-0 w-full z-50 border-b border-gray-200 dark:border-white/5 bg-white/80 dark:bg-black/80 backdrop-blur-md transition-colors duration-300">
                 <motion.div className="absolute top-0 left-0 right-0 h-[3px] bg-primary origin-left z-50" style={{ scaleX }} />
- 
+
                 <div className="w-full px-4 sm:px-6 lg:px-10">
                     <div className="flex items-center justify-between h-16 md:h-24">
                         <div className="flex-shrink-0">
@@ -184,40 +185,62 @@ export default function Navbar() {
                                         </AnimatePresence>
                                     </div>
                                 ))}
-                                <div className="pl-4 border-l border-gray-200 dark:border-white/10 ml-2">
+                                <div className="pl-4 border-l border-gray-200 dark:border-white/10 ml-2 flex items-center gap-1">
                                     <ThemeSettings />
+                                    <Link
+                                        href="/login"
+                                        title="Login"
+                                        aria-label="Login"
+                                        className={`p-2 rounded-full transition-colors ${pathname === '/login'
+                                            ? 'bg-primary/10 text-primary'
+                                            : 'hover:bg-gray-100 dark:hover:bg-white/10 text-gray-700 dark:text-gray-300 hover:text-primary'
+                                            }`}
+                                    >
+                                        <LogIn className="w-5 h-5" />
+                                    </Link>
                                 </div>
                             </div>
                         </div>
 
                         {/* Mobile & Small Desktop Actions */}
                         <div className="flex lg:hidden items-center gap-2">
-                             <button onClick={() => handleAction('whatsapp')} className="p-2 rounded-full bg-green-500/10 text-green-500 hover:bg-green-500/20"><FaWhatsapp className="w-5 h-5" /></button>
-                             <button onClick={() => handleAction('chat')} className="p-2 rounded-full bg-primary/10 text-primary hover:bg-primary/20"><MessageSquare className="w-5 h-5" /></button>
-                             <ThemeSettings />
-                         </div>
+                            <button onClick={() => handleAction('whatsapp')} className="p-2 rounded-full bg-green-500/10 text-green-500 hover:bg-green-500/20"><FaWhatsapp className="w-5 h-5" /></button>
+                            <button onClick={() => handleAction('chat')} className="p-2 rounded-full bg-primary/10 text-primary hover:bg-primary/20"><MessageSquare className="w-5 h-5" /></button>
+                            <Link
+                                href="/login"
+                                title="Login"
+                                aria-label="Login"
+                                className={`p-2 rounded-full transition-colors ${pathname === '/login'
+                                    ? 'bg-primary/10 text-primary'
+                                    : 'hover:bg-gray-100 dark:hover:bg-white/10 text-gray-700 dark:text-gray-300 hover:text-primary'
+                                    }`}
+                            >
+                                <LogIn className="w-5 h-5" />
+                            </Link>
+                            <ThemeSettings />
+                        </div>
                     </div>
                 </div>
             </nav>
 
             {/* Mobile Bottom Navigation (Flattened for ease of use) */}
-             <nav className="fixed bottom-0 left-0 right-0 z-50 lg:hidden pb-[safe-area-inset-bottom]">
-                 <div className="bg-white/80 dark:bg-black/95 backdrop-blur-2xl border-t border-gray-200/50 dark:border-white/10 rounded-t-3xl shadow-[0_-20px_50px_rgba(0,0,0,0.2)] px-4 py-3 pb-8 overflow-x-auto scrollbar-hide flex items-center gap-6 justify-start">
-                     {navGroups.flatMap((g): (NavItem | NavGroup)[] => g.items ? g.items : [g]).map((item) => {
-                         const Icon = item.icon;
-                         const active = isActive(item);
-                         return (
-                             <Link key={item.id} href={item.href!} onClick={() => setActiveSection(item.id)} className="flex-shrink-0">
-                                 <div className="relative flex flex-col items-center gap-1.5 group min-w-[50px]">
-                                     <motion.div whileTap={{ scale: 0.9 }} className={`p-2.5 rounded-2xl transition-all ${active ? 'bg-primary text-white shadow-lg' : 'bg-gray-100 dark:bg-white/5 text-gray-500'}`}><Icon className="w-5 h-5" /></motion.div>
-                                     <span className={`text-[10px] font-bold ${active ? 'text-primary' : 'text-gray-500'}`}>{item.name}</span>
-                                     {active && <motion.div layoutId="bottomNav" className="absolute -top-3 w-1.5 h-1.5 bg-primary rounded-full" />}
-                                 </div>
-                             </Link>
-                         );
-                     })}
-                 </div>
-             </nav>
+            <nav className="fixed bottom-0 left-0 right-0 z-50 lg:hidden pb-[safe-area-inset-bottom]">
+                <div className="bg-white/80 dark:bg-black/95 backdrop-blur-2xl border-t border-gray-200/50 dark:border-white/10 rounded-t-3xl shadow-[0_-20px_50px_rgba(0,0,0,0.2)] px-4 py-3 pb-8 overflow-x-auto scrollbar-hide flex items-center gap-6 justify-start">
+                    {navGroups.flatMap((g): (NavItem | NavGroup)[] => g.items ? g.items : [g]).map((item) => {
+                        const Icon = item.icon;
+                        const active = isActive(item);
+                        return (
+                            <Link key={item.id} href={item.href!} onClick={() => setActiveSection(item.id)} className="flex-shrink-0">
+                                <div className="relative flex flex-col items-center gap-1.5 group min-w-[50px]">
+                                    <motion.div whileTap={{ scale: 0.9 }} className={`p-2.5 rounded-2xl transition-all ${active ? 'bg-primary text-white shadow-lg' : 'bg-gray-100 dark:bg-white/5 text-gray-500'}`}><Icon className="w-5 h-5" /></motion.div>
+                                    <span className={`text-[10px] font-bold ${active ? 'text-primary' : 'text-gray-500'}`}>{item.name}</span>
+                                    {active && <motion.div layoutId="bottomNav" className="absolute -top-3 w-1.5 h-1.5 bg-primary rounded-full" />}
+                                </div>
+                            </Link>
+                        );
+                    })}
+                </div>
+            </nav>
         </>
     );
 }

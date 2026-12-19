@@ -6,6 +6,7 @@ import SpiderCursor from "@/components/SpiderCursor";
 import PageTransition from "@/components/PageTransition";
 import ScrollToTop from "@/components/ScrollToTop";
 import Navbar from "@/components/Navbar";
+import EffectsToggle from "@/components/EffectsToggle";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -54,6 +55,7 @@ export default function RootLayout({
           {children}
         </PageTransition>
         <FloatingControls />
+        <EffectsToggle />
         <ParticleBackground />
         <SpiderCursor />
         <ScrollToTop />

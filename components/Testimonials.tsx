@@ -32,7 +32,7 @@ export default function Testimonials() {
     return (
         <section id="testimonials" className="py-24 relative overflow-hidden bg-transparent">
             {/* Background Glow */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] pointer-events-none" />
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-125 h-125 bg-primary/5 rounded-full blur-[120px] pointer-events-none" />
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                 <div className="text-center mb-16">
@@ -57,7 +57,7 @@ export default function Testimonials() {
                             whileInView={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.5, delay: index * 0.1 }}
                             whileHover={{ y: -10 }}
-                            className="bg-white/5 dark:bg-black/40 backdrop-blur-xl border border-[var(--accent)] dark:border-border-[var(--accent)] p-8 rounded-[32px] relative group"
+                            className="bg-white/5 dark:bg-black/40 backdrop-blur-xl border border-(--accent) dark:border-border-[var(--accent)] p-8 rounded-4xl relative group"
                         >
                             <div className="absolute top-6 right-8 opacity-10 group-hover:opacity-20 transition-opacity">
                                 <Quote className="w-12 h-12 text-primary" />
