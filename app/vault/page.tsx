@@ -1,41 +1,34 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-    FileText,
-    ShieldCheck,
     LogOut,
     Eye,
     Download,
     Plus,
-    Trash2,
-    FileDigit,
-    Fingerprint,
-    ExternalLink,
-    ChevronRight,
-    ShieldAlert,
-    Search,
     Terminal,
-    Cpu,
     Activity,
     Database,
-    X
+    X,
+    ShieldCheck,
+    Wifi,
+    Cpu,
+    Radar
 } from 'lucide-react';
 import { personalData } from '@/data/personalVaultData';
 
 interface PrivateFile {
     id: string;
     name: string;
-    fileName: string; // The physical name in vault-data/
+    fileName: string;
     type: string;
     size: string;
     date: string;
     category: string;
 }
 
-// User-specific document list based on request
 const vaultDocuments: PrivateFile[] = [
     { id: '1', name: 'CNIC Front', fileName: 'cnic_front.jpg', type: 'image', size: '128 KB', date: '2023-10-15', category: 'Identity' },
     { id: '2', name: 'CNIC Back', fileName: 'cnic_back.jpg', type: 'image', size: '80 KB', date: '2023-10-15', category: 'Identity' },
@@ -51,6 +44,8 @@ const vaultDocuments: PrivateFile[] = [
     { id: '14', name: '70ty Bike Doc', fileName: '70tyBikeDoc.jpg', type: 'image', size: '120 KB', date: '2024-02-15', category: 'Other' },
 ];
 
+const categories = ['All', 'Identity', 'Matric', 'FSc', 'ADCS', 'Other', 'Passwords'];
+
 export default function VaultDashboard() {
     const router = useRouter();
     const [activeCategory, setActiveCategory] = useState('All');
@@ -58,33 +53,56 @@ export default function VaultDashboard() {
     const [previewFile, setPreviewFile] = useState<PrivateFile | null>(null);
     const [booting, setBooting] = useState(true);
     const [bootLines, setBootLines] = useState<string[]>([]);
-    const [systemLogs, setSystemLogs] = useState<string[]>([]);
-    const [cpuUsage, setCpuUsage] = useState(0);
-    const [ramUsage, setRamUsage] = useState(0);
-    const [networkSpeed, setNetworkSpeed] = useState(0);
+    const [systemLogs, setSystemLogs] = useState<string[]>([
+        '[INIT] VAULT_KERNEL_MOUNTED: /dev/nvme0n1p1',
+        '[AUTH] CLEARANCE_LEVEL_5: VERIFIED',
+    ]);
+    const [cpuUsage, setCpuUsage] = useState(42);
+    const [ramUsage, setRamUsage] = useState(61);
+    const [networkSpeed, setNetworkSpeed] = useState(740);
+    const [packets, setPackets] = useState(64210);
+    const [latency, setLatency] = useState(14);
+    const [localIpOctet, setLocalIpOctet] = useState(108);
+    const [networkBars, setNetworkBars] = useState<number[][]>(() =>
+        Array.from({ length: 5 }, (_, r) =>
+            Array.from({ length: 24 }, (_, c) => 30 + ((r * 17 + c * 23) % 70))
+        )
+    );
+
+    // Interactive Hacker CLI State
+    const [cliInput, setCliInput] = useState('');
+    const [cliHistory, setCliHistory] = useState<string[]>([
+        'ESSA_OS v5.4.0 [TTY1] :: TYPE "help" FOR COMMANDS',
+    ]);
+    const cliEndRef = useRef<HTMLDivElement>(null);
 
     // Boot Sequence Effect
     useEffect(() => {
         const sequence = [
-            "INITIALIZING_KERNEL...",
-            "BYPASSING_FIREWALL_V4...",
-            "Handshake: [ESTABLISHED]",
-            "Decrypting_User_Node...",
-            "LOADING_MODULES: [========--] 80%",
-            "ACCESS_GRANTED_LEVEL_5",
-            "WELCOME_USER_ADMIN"
+            'INITIALIZING_KERNEL v5.4.0-sec...',
+            'BYPASSING_FIREWALL_V4... [OK]',
+            'HANDSHAKE: AES-256-GCM [ESTABLISHED]',
+            'DECRYPTING_VAULT_NODE_0x05...',
+            'MOUNTING_DRIVES: /IDENTITY /MATRIC /FSC /ADCS... [DONE]',
+            'ACCESS_GRANTED_LEVEL_5',
+            'WELCOME_ROOT_OPERATOR',
         ];
 
         let delay = 0;
+        const timers: ReturnType<typeof setTimeout>[] = [];
         sequence.forEach((line, i) => {
-            setTimeout(() => {
-                setBootLines(prev => [...prev, line]);
+            const t = setTimeout(() => {
+                setBootLines((prev) => [...prev, line]);
                 if (i === sequence.length - 1) {
-                    setTimeout(() => setBooting(false), 800);
+                    const doneTimer = setTimeout(() => setBooting(false), 550);
+                    timers.push(doneTimer);
                 }
             }, delay);
-            delay += Math.random() * 300 + 100;
+            timers.push(t);
+            delay += 160 + (i * 30);
         });
+
+        return () => timers.forEach(clearTimeout);
     }, []);
 
     // Live System Logs
@@ -92,49 +110,164 @@ export default function VaultDashboard() {
         if (booting) return;
 
         const logMessages = [
-            "[AUTH] Session validated: USER_ADMIN",
-            "[NET] Packet received: 192.168.1.1",
-            "[SYS] Memory allocation: 2048MB",
-            "[SEC] Firewall status: ACTIVE",
-            "[DB] Query executed: SELECT * FROM vault",
-            "[NET] Bandwidth: 10Gbps",
-            "[SYS] CPU temperature: 42°C",
-            "[AUTH] Token refresh: SUCCESS"
+            '[AUTH] Session token validated: ROOT_ADMIN',
+            '[NET] Encrypted packet RX: 10.0.4.21:443',
+            '[SYS] Memory page locked: 2048MB AES',
+            '[SEC] Intrusion detection: 0 threats',
+            '[DB] Indexed vault_entries: 12 records',
+            '[NET] Uplink throughput: 10Gbps',
+            '[SYS] Core temp nominal: 41°C',
+            '[AUTH] Zero-trust heartbeat: OK',
         ];
 
         const interval = setInterval(() => {
             const randomLog = logMessages[Math.floor(Math.random() * logMessages.length)];
             const timestamp = new Date().toLocaleTimeString();
-            setSystemLogs(prev => [...prev.slice(-4), `[${timestamp}] ${randomLog}`]);
-        }, 3000);
+            setSystemLogs((prev) => [...prev.slice(-5), `[${timestamp}] ${randomLog}`]);
+        }, 2600);
 
         return () => clearInterval(interval);
     }, [booting]);
 
-    // Live Stats Animation
+    // Live Telemetry Stats Animation (Hydration-safe)
     useEffect(() => {
         if (booting) return;
 
         const interval = setInterval(() => {
-            setCpuUsage(Math.floor(Math.random() * 40) + 30);
-            setRamUsage(Math.floor(Math.random() * 30) + 50);
-            setNetworkSpeed(Math.floor(Math.random() * 500) + 500);
+            setCpuUsage(Math.floor(Math.random() * 35) + 32);
+            setRamUsage(Math.floor(Math.random() * 25) + 52);
+            setNetworkSpeed(Math.floor(Math.random() * 480) + 510);
+            setPackets((p) => p + Math.floor(Math.random() * 120 + 25));
+            setLatency(Math.floor(Math.random() * 14 + 9));
+            setLocalIpOctet(Math.floor(Math.random() * 200 + 20));
+            setNetworkBars(
+                Array.from({ length: 5 }, () =>
+                    Array.from({ length: 24 }, () => Math.floor(Math.random() * 85 + 15))
+                )
+            );
         }, 2000);
 
         return () => clearInterval(interval);
     }, [booting]);
+
+    useEffect(() => {
+        cliEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, [cliHistory]);
 
     const handleLogout = async () => {
         await fetch('/api/vault/auth', { method: 'DELETE' });
         router.push('/vault/login');
     };
 
+    const runCliCommand = (rawCmd: string) => {
+        const trimmed = rawCmd.trim();
+        if (!trimmed) return;
+
+        const parts = trimmed.split(/\s+/);
+        const cmd = parts[0].toLowerCase();
+        const arg = parts.slice(1).join(' ');
+
+        const appendLines = (lines: string[]) => {
+            setCliHistory((prev) => [...prev.slice(-18), `$ ${trimmed}`, ...lines]);
+        };
+
+        if (cmd === 'clear' || cmd === 'cls') {
+            setCliHistory(['[TTY1] BUFFER_CLEARED']);
+            return;
+        }
+
+        if (cmd === 'help') {
+            appendLines([
+                'AVAILABLE_COMMANDS:',
+                '  ls              -> list files in active drive',
+                '  open <id|name>  -> decrypt & preview entry (e.g. open 1)',
+                '  filter <drive>  -> switch drive (all, identity, matric, fsc, adcs, other)',
+                '  scan            -> run network & firewall diagnostic',
+                '  status          -> print node & encryption status',
+                '  clear           -> clear terminal buffer',
+                '  exit            -> terminate root session',
+            ]);
+            return;
+        }
+
+        if (cmd === 'ls' || cmd === 'dir') {
+            const list = filteredFiles.map(
+                (f) => `  [0x${f.id.padStart(4, '0')}] ${f.name.toUpperCase()} (${f.size})`
+            );
+            appendLines(list.length ? list : ['  (0 entries in current filter)']);
+            return;
+        }
+
+        if (cmd === 'status' || cmd === 'whoami') {
+            appendLines([
+                `USER: root_admin | CLEARANCE: LEVEL_5`,
+                `NODE: 192.168.1.${localIpOctet}:8443 | CIPHER: AES-256-GCM`,
+                `CPU: ${cpuUsage}% | RAM: ${ramUsage}% | UPLINK: ${networkSpeed}Mbps`,
+            ]);
+            return;
+        }
+
+        if (cmd === 'scan') {
+            appendLines([
+                '[SCAN] Probing local subnet 192.168.1.0/24...',
+                '[SCAN] Port 443/HTTPS2: OPEN (ENCRYPTED)',
+                '[SCAN] Firewall ruleset: STRICT_DROP // 0 INTRUSIONS',
+            ]);
+            return;
+        }
+
+        if (cmd === 'filter' || cmd === 'cd') {
+            const matched = categories.find(
+                (c) => c.toLowerCase() === arg.toLowerCase().replace('/', '')
+            );
+            if (matched) {
+                setActiveCategory(matched);
+                appendLines([`[MOUNT] Switched active drive -> /${matched.toUpperCase()}`]);
+            } else {
+                appendLines([`[ERR] Unknown drive "${arg}". Try: ${categories.join(', ')}`]);
+            }
+            return;
+        }
+
+        if (cmd === 'open' || cmd === 'exec') {
+            if (!arg) {
+                appendLines(['[ERR] Usage: open <id|name>']);
+                return;
+            }
+            const target = vaultDocuments.find(
+                (f) =>
+                    f.id === arg ||
+                    f.name.toLowerCase().includes(arg.toLowerCase()) ||
+                    f.fileName.toLowerCase().includes(arg.toLowerCase())
+            );
+            if (target) {
+                setPreviewFile(target);
+                appendLines([`[EXEC] Mounting decrypted view: ${target.name.toUpperCase()}`]);
+            } else {
+                appendLines([`[ERR] Entry "${arg}" not found.`]);
+            }
+            return;
+        }
+
+        if (cmd === 'exit' || cmd === 'logout') {
+            appendLines(['[SYS] Terminating root session...']);
+            handleLogout();
+            return;
+        }
+
+        appendLines([`[ERR] Command not found: "${cmd}". Type "help".`]);
+    };
+
+    const handleCliSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        runCliCommand(cliInput);
+        setCliInput('');
+    };
+
     const handleDownload = (fileName: string) => {
-        // Documents that show IMAGES (download the actual image file)
         const imageDocuments = ['kiuAdmissionFeeSlip.jpg', 'kiuAdmissionSlipChalan.jpg', '70tyBikeDoc.jpg'];
 
         if (imageDocuments.includes(fileName)) {
-            // Download the actual image file
             const link = document.createElement('a');
             link.href = `/api/vault/files/${fileName}?download=true&t=${Date.now()}`;
             link.setAttribute('download', fileName);
@@ -142,11 +275,9 @@ export default function VaultDashboard() {
             link.click();
             document.body.removeChild(link);
         } else {
-            // Generate and download text/data file with form information
             let content = '';
             let downloadFileName = '';
 
-            // Generate content based on file type
             if (fileName === 'cnic_front.jpg') {
                 downloadFileName = 'CNIC_Front_Data.txt';
                 content = `CNIC FRONT SIDE DATA
@@ -292,12 +423,10 @@ CHARACTER: ${personalData.education.apsCharacter.character}
 PRINCIPAL: ${personalData.education.apsCharacter.principalName}
 DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
             } else {
-                // Default fallback
                 downloadFileName = fileName.replace(/\.[^/.]+$/, '.txt');
                 content = `Document: ${fileName}\nNo data available for export.`;
             }
 
-            // Create and download text file
             const blob = new Blob([content], { type: 'text/plain' });
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
@@ -313,8 +442,6 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
         setPreviewFile(file);
     };
 
-    const categories = ['All', 'Identity', 'Matric', 'FSc', 'ADCS', 'Other', 'Passwords'];
-
     const filteredFiles = vaultDocuments.filter(f => {
         const matchesCategory = activeCategory === 'All' || f.category === activeCategory;
         const matchesSearch = f.name.toLowerCase().includes(searchQuery.toLowerCase());
@@ -323,22 +450,27 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
 
     if (booting) {
         return (
-            <div className="min-h-screen bg-black text-[#00ff41] font-mono p-8 flex flex-col justify-end pb-20">
-                <div className="fixed inset-0 pointer-events-none z-[1000] opacity-[0.05] bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_2px,3px_100%]"></div>
+            <div className="vault-root min-h-screen bg-black text-[#00ff41] pt-20 md:pt-28 px-4 sm:px-8 pb-20 flex flex-col justify-end">
+                <style jsx global>{`
+                    .vault-root, .vault-root * {
+                        font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace !important;
+                    }
+                `}</style>
+                <div className="fixed inset-0 pointer-events-none z-[1000] opacity-[0.06] bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_2px,3px_100%]"></div>
                 {bootLines.map((line, i) => (
                     <motion.div
                         key={i}
                         initial={{ opacity: 0, x: -10 }}
                         animate={{ opacity: 1, x: 0 }}
-                        className="text-sm md:text-base font-bold tracking-wider mb-1"
+                        className="text-xs sm:text-sm md:text-base font-bold tracking-wider mb-1.5"
                     >
-                        <span className="opacity-50 mr-2">[{new Date().toLocaleTimeString()}]</span>
+                        <span className="opacity-50 mr-2">[SYS]</span>
                         {`> ${line}`}
                     </motion.div>
                 ))}
                 <motion.div
                     animate={{ opacity: [0, 1, 0] }}
-                    transition={{ repeat: Infinity, duration: 0.8 }}
+                    transition={{ repeat: Infinity, duration: 0.7 }}
                     className="w-3 h-5 bg-[#00ff41] mt-2"
                 />
             </div>
@@ -346,86 +478,107 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
     }
 
     return (
-        <div className="min-h-screen bg-black text-[#00ff41] font-mono selection:bg-[#00ff41] selection:text-black cursor-crosshair overflow-x-hidden">
-            {/* CRT Scanline Overlay */}
-            <div className="fixed inset-0 pointer-events-none z-[1000] opacity-[0.03] bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_2px,3px_100%]"></div>
+        <div className="vault-root min-h-screen bg-[#020503] text-[#00ff41] pt-16 md:pt-24 pb-24 lg:pb-10 selection:bg-[#00ff41] selection:text-black overflow-x-hidden relative">
+            <style jsx global>{`
+                .vault-root, .vault-root * {
+                    font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace !important;
+                }
+            `}</style>
 
-            {/* Matrix Background Effect */}
-            <div className="fixed inset-0 pointer-events-none z-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]"></div>
-            {/* Navbar with red security accent */}
-            {/* Header / Command Bar */}
-            <header className="border-b-2 border-[#00ff41]/20 bg-black/90 sticky top-0 z-40 backdrop-blur">
-                <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <Terminal size={24} className="text-[#00ff41] animate-pulse" />
-                        <span className="text-xl font-black tracking-[0.2em] uppercase glitch-text">ROOT@SYSTEM:~#</span>
+            {/* CRT Scanline Overlay */}
+            <div className="fixed inset-0 pointer-events-none z-[1000] opacity-[0.04] bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_2px,3px_100%]"></div>
+
+            {/* Cyber Grid Backdrop */}
+            <div
+                className="fixed inset-0 pointer-events-none z-0 opacity-20"
+                style={{
+                    backgroundImage:
+                        'linear-gradient(to right, rgba(0, 255, 65, 0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(0, 255, 65, 0.08) 1px, transparent 1px)',
+                    backgroundSize: '36px 36px',
+                }}
+            />
+
+            {/* Vault Command Bar (Positioned cleanly below Fixed Navbar) */}
+            <header className="border-y border-[#00ff41]/30 bg-black/90 sticky top-16 md:top-24 z-30 backdrop-blur-md">
+                <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <Terminal size={18} className="text-[#00ff41] animate-pulse shrink-0" />
+                        <span className="text-xs sm:text-base font-black tracking-[0.15em] uppercase truncate">
+                            ROOT@VAULT_0x05:~#
+                        </span>
+                        <span className="hidden md:inline-block px-2 py-0.5 text-[10px] bg-[#00ff41]/10 border border-[#00ff41]/30 text-[#00ff41]">
+                            LVL_5_CLEARANCE
+                        </span>
                     </div>
                     <button
                         onClick={handleLogout}
-                        className="flex items-center gap-2 px-4 py-2 border border-red-500/50 text-red-500 hover:bg-red-500 hover:text-black transition-all text-xs font-black tracking-widest uppercase"
+                        className="flex items-center gap-1.5 px-3 py-1.5 border border-red-500/60 text-red-400 hover:bg-red-500 hover:text-black transition-all text-[10px] sm:text-xs font-black tracking-widest uppercase shrink-0 cursor-pointer"
                     >
-                        <LogOut size={14} />
-                        [TERMINATE_SESSION]
+                        <LogOut size={13} />
+                        <span>[TERMINATE]</span>
                     </button>
                 </div>
             </header>
 
-            <main className="max-w-full px-4 py-6">
+            <main className="max-w-7xl mx-auto px-3 sm:px-6 py-5 relative z-10">
                 {/* Top Status Bar */}
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-6">
-                    <div className="border border-[#00ff41]/30 bg-black/80 p-3">
-                        <div className="flex items-center justify-between mb-2">
-                            <span className="text-[9px] opacity-50">SYSTEM_STATUS</span>
-                            <div className="w-1.5 h-1.5 bg-[#00ff41] rounded-full animate-pulse"></div>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+                    <div className="border border-[#00ff41]/35 bg-black/85 p-3 relative">
+                        <span className="absolute top-0 left-0 w-2 h-2 border-t border-l border-[#00ff41]" />
+                        <div className="flex items-center justify-between mb-1">
+                            <span className="text-[9px] opacity-60 tracking-widest">SYSTEM_STATUS</span>
+                            <div className="w-2 h-2 bg-[#00ff41] rounded-full animate-pulse"></div>
                         </div>
-                        <div className="text-xl font-black">ONLINE</div>
+                        <div className="text-lg sm:text-xl font-black tracking-wider">ONLINE</div>
                     </div>
-                    <div className="border border-[#00ff41]/30 bg-black/80 p-3">
-                        <div className="text-[9px] opacity-50 mb-2">ACTIVE_FILES</div>
-                        <div className="text-xl font-black">{filteredFiles.length}/{vaultDocuments.length}</div>
+                    <div className="border border-[#00ff41]/35 bg-black/85 p-3 relative">
+                        <span className="absolute top-0 left-0 w-2 h-2 border-t border-l border-[#00ff41]" />
+                        <div className="text-[9px] opacity-60 mb-1 tracking-widest">ACTIVE_NODES</div>
+                        <div className="text-lg sm:text-xl font-black">{filteredFiles.length}/{vaultDocuments.length}</div>
                     </div>
-                    <div className="border border-[#00ff41]/30 bg-black/80 p-3">
-                        <div className="text-[9px] opacity-50 mb-2">ENCRYPTION</div>
-                        <div className="text-xl font-black">AES-256</div>
+                    <div className="border border-[#00ff41]/35 bg-black/85 p-3 relative">
+                        <span className="absolute top-0 left-0 w-2 h-2 border-t border-l border-[#00ff41]" />
+                        <div className="text-[9px] opacity-60 mb-1 tracking-widest">CIPHER_SUITE</div>
+                        <div className="text-lg sm:text-xl font-black">AES-256</div>
                     </div>
-                    <div className="border border-[#00ff41]/30 bg-black/80 p-3">
-                        <div className="text-[9px] opacity-50 mb-2">THREAT_LEVEL</div>
-                        <div className="text-xl font-black text-[#00ff41]">NULL</div>
+                    <div className="border border-[#00ff41]/35 bg-black/85 p-3 relative">
+                        <span className="absolute top-0 left-0 w-2 h-2 border-t border-l border-[#00ff41]" />
+                        <div className="text-[9px] opacity-60 mb-1 tracking-widest">THREAT_LEVEL</div>
+                        <div className="text-lg sm:text-xl font-black text-[#00ff41]">0_DETECTED</div>
                     </div>
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-
                     {/* Left Sidebar */}
-                    <aside className="lg:col-span-3 space-y-4 relative z-10 font-mono">
+                    <aside className="lg:col-span-3 space-y-4">
                         {/* Search Node */}
                         <div className="relative group">
-                            <div className="absolute -inset-0.5 bg-[#00ff41] opacity-20 group-focus-within:opacity-50 blur-md transition-all"></div>
-                            <div className="relative flex items-center bg-black border border-[#00ff41]">
-                                <span className="pl-3 text-[#00ff41] opacity-50">$</span>
+                            <div className="absolute -inset-0.5 bg-[#00ff41] opacity-15 group-focus-within:opacity-45 blur-sm transition-all"></div>
+                            <div className="relative flex items-center bg-black border border-[#00ff41]/60">
+                                <span className="pl-3 text-[#00ff41] opacity-70 text-xs">$</span>
                                 <input
                                     type="text"
                                     placeholder="grep search_query..."
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="w-full bg-transparent border-none py-3 px-2 text-sm focus:ring-0 text-[#00ff41] placeholder:text-[#00ff41]/30 font-mono focus:outline-none"
+                                    className="w-full bg-transparent border-none py-2.5 px-2 text-xs sm:text-sm focus:ring-0 text-[#00ff41] placeholder:text-[#00ff41]/35 focus:outline-none"
                                 />
                             </div>
                         </div>
 
-                        <div>
-                            <h3 className="text-[10px] font-black text-[#00ff41] opacity-50 mb-4 border-b border-[#00ff41]/30 pb-1">
+                        {/* Mounted Drives */}
+                        <div className="border border-[#00ff41]/25 bg-black/85 p-3">
+                            <h3 className="text-[10px] font-black text-[#00ff41]/70 mb-3 border-b border-[#00ff41]/25 pb-1.5 tracking-widest">
                                 [MOUNTED_DRIVES]
-
                             </h3>
-                            <nav className="space-y-1">
+                            <nav className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1">
                                 {categories.map(cat => (
                                     <button
                                         key={cat}
                                         onClick={() => setActiveCategory(cat)}
-                                        className={`w-full flex items-center justify-between px-4 py-2.5 rounded-none transition-all border-l-2 ${activeCategory === cat
-                                            ? 'bg-[#00ff41]/10 text-[#00ff41] border-[#00ff41] shadow-[inset_4px_0_10px_rgba(0,255,65,0.1)]'
-                                            : 'text-[#00ff41]/40 border-transparent hover:bg-[#00ff41]/5 hover:text-[#00ff41]/70'
+                                        className={`w-full flex items-center justify-between px-3 py-2 text-xs transition-all border-l-2 cursor-pointer ${activeCategory === cat
+                                            ? 'bg-[#00ff41]/15 text-[#00ff41] border-[#00ff41] font-bold shadow-[inset_4px_0_10px_rgba(0,255,65,0.12)]'
+                                            : 'text-[#00ff41]/50 border-transparent hover:bg-[#00ff41]/5 hover:text-[#00ff41]/85'
                                             }`}
                                     >
                                         <span>/{cat.toUpperCase()}</span>
@@ -435,38 +588,19 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                             </nav>
                         </div>
 
-                        {/* Fake Stats */}
-                        <div className="p-4 border border-[#00ff41]/20 bg-[#00ff41]/5 text-[10px] space-y-2 opacity-80">
-                            <div className="flex justify-between">
-                                <span>NET_SPEED:</span>
-                                <span className="animate-pulse">10Gbps</span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span>PACKETS:</span>
-                                <span>{Math.floor(Math.random() * 99999)}</span>
-                            </div>
-                            <div className="w-full bg-[#00ff41]/20 h-1 mt-2">
-                                <motion.div
-                                    className="bg-[#00ff41] h-full"
-                                    initial={{ width: "0%" }}
-                                    animate={{ width: ["10%", "50%", "30%", "90%"] }}
-                                    transition={{ duration: 2, repeat: Infinity }}
-                                />
-                            </div>
-                        </div>
                         {/* Live System Logs */}
                         <div className="border border-[#00ff41]/30 bg-black/90 p-3">
-                            <div className="flex items-center gap-2 mb-3 border-b border-[#00ff41]/20 pb-2">
+                            <div className="flex items-center gap-2 mb-2.5 border-b border-[#00ff41]/20 pb-2">
                                 <Activity size={12} className="text-[#00ff41]" />
-                                <span className="text-[9px] font-black">LIVE_SYSTEM_LOGS</span>
+                                <span className="text-[10px] font-black tracking-wider">LIVE_KERNEL_LOGS</span>
                             </div>
-                            <div className="space-y-1 text-[9px] font-mono h-32 overflow-hidden">
-                                {systemLogs.map((log: any, i: any) => (
+                            <div className="space-y-1 text-[10px] h-32 overflow-hidden">
+                                {systemLogs.map((log, i) => (
                                     <motion.div
                                         key={i}
-                                        initial={{ opacity: 0, x: -10 }}
+                                        initial={{ opacity: 0, x: -8 }}
                                         animate={{ opacity: 1, x: 0 }}
-                                        className="text-[#00ff41]/70"
+                                        className="text-[#00ff41]/75 truncate"
                                     >
                                         {log}
                                     </motion.div>
@@ -475,122 +609,224 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                         </div>
                     </aside>
 
-                    {/* Main Content Area */}
-                    <div className="lg:col-span-6">
-                        <div className="flex items-center justify-between mb-4 border-b border-[#00ff41]/20 pb-2">
+                    {/* Center Workspace: Interactive Hacker CLI + Vault Entries */}
+                    <div className="lg:col-span-6 space-y-4">
+                        {/* Interactive Hacker Shell */}
+                        <div className="border border-[#00ff41]/45 bg-black/95 shadow-[0_0_25px_rgba(0,255,65,0.08)]">
+                            <div className="flex items-center justify-between px-3 py-1.5 bg-[#00ff41]/10 border-b border-[#00ff41]/25 text-[10px]">
+                                <span className="font-bold tracking-wider flex items-center gap-1.5">
+                                    <Terminal size={12} /> INTERACTIVE_ROOT_SHELL
+                                </span>
+                                <div className="flex items-center gap-1.5">
+                                    {['help', 'ls', 'scan', 'clear'].map((cmd) => (
+                                        <button
+                                            key={cmd}
+                                            type="button"
+                                            onClick={() => runCliCommand(cmd)}
+                                            className="px-1.5 py-0.5 border border-[#00ff41]/30 hover:bg-[#00ff41] hover:text-black transition-colors text-[9px] uppercase cursor-pointer"
+                                        >
+                                            {cmd}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="p-3 h-32 overflow-y-auto text-[11px] space-y-1 bg-black/80">
+                                {cliHistory.map((line, i) => (
+                                    <div
+                                        key={i}
+                                        className={
+                                            line.startsWith('$ ')
+                                                ? 'text-white font-bold'
+                                                : line.startsWith('[ERR]')
+                                                    ? 'text-red-400'
+                                                    : 'text-[#00ff41]/85 whitespace-pre-wrap'
+                                        }
+                                    >
+                                        {line}
+                                    </div>
+                                ))}
+                                <div ref={cliEndRef} />
+                            </div>
+                            <form
+                                onSubmit={handleCliSubmit}
+                                className="flex items-center border-t border-[#00ff41]/25 bg-black px-3 py-2"
+                            >
+                                <span className="text-xs font-bold text-[#00ff41] mr-2 shrink-0">
+                                    root@vault:~$
+                                </span>
+                                <input
+                                    type="text"
+                                    value={cliInput}
+                                    onChange={(e) => setCliInput(e.target.value)}
+                                    placeholder='type "help", "ls", "open 1", "scan"...'
+                                    className="w-full bg-transparent text-xs text-white placeholder:text-[#00ff41]/30 focus:outline-none"
+                                />
+                            </form>
+                        </div>
+
+                        {/* Vault Entries Header */}
+                        <div className="flex items-center justify-between border-b border-[#00ff41]/25 pb-2">
                             <h3 className="text-xs font-black text-[#00ff41] uppercase tracking-[0.2em] flex items-center gap-2">
                                 <Database size={14} />
                                 VAULT_ENTRIES: {filteredFiles.length}
                             </h3>
+                            <span className="text-[10px] text-[#00ff41]/60">
+                                DRIVE: /{activeCategory.toUpperCase()}
+                            </span>
                         </div>
 
-                        <div className="grid grid-cols-1 gap-4">
+                        {/* Vault Entries List */}
+                        <div className="grid grid-cols-1 gap-3">
                             {filteredFiles.map((file, idx) => (
                                 <motion.div
-                                    initial={{ opacity: 0, x: -20 }}
+                                    initial={{ opacity: 0, x: -16 }}
                                     animate={{ opacity: 1, x: 0 }}
-                                    transition={{ delay: idx * 0.05 }}
+                                    transition={{ delay: idx * 0.04 }}
                                     key={file.id}
-                                    className="group relative p-4 border border-[#00ff41]/20 bg-black hover:bg-[#00ff41]/5 hover:border-[#00ff41] transition-all duration-200"
+                                    className="group relative p-3.5 sm:p-4 border border-[#00ff41]/25 bg-black/90 hover:bg-[#00ff41]/5 hover:border-[#00ff41] transition-all duration-200"
                                 >
-                                    <div className="flex items-center gap-6">
-                                        <div className="shrink-0 w-12 h-12 flex items-center justify-center border border-[#00ff41]/30 text-[#00ff41] group-hover:scale-110 transition-transform">
-                                            {file.type === 'pdf' ? <Database size={20} /> : <Eye size={20} />}
-                                        </div>
-
-                                        <div className="flex-1 min-w-0 font-mono">
-                                            <div className="flex items-center gap-3 mb-1">
-                                                <span className="text-[9px] bg-[#00ff41] text-black px-1 font-bold">
-                                                    HEX: 0x{file.id.padStart(4, '0')}
-                                                </span>
-                                                <span className="text-[9px] text-[#00ff41]/50 uppercase">
-                                                    PERM: rwx-r-x
-                                                </span>
+                                    <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+                                        <div className="flex items-center gap-3.5 flex-1 min-w-0">
+                                            <div className="shrink-0 w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center border border-[#00ff41]/35 text-[#00ff41] group-hover:scale-105 transition-transform">
+                                                {file.type === 'pdf' ? <Database size={18} /> : <Eye size={18} />}
                                             </div>
-                                            <h4 className="text-sm font-bold text-[#00ff41] truncate tracking-wider">
-                                                {file.name.toUpperCase()}
-                                            </h4>
-                                            <p className="text-[10px] text-[#00ff41]/60 mt-0.5">
-                                                {file.fileName} :: {file.size}
-                                            </p>
+
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                                                    <span className="text-[9px] bg-[#00ff41] text-black px-1.5 font-bold">
+                                                        0x{file.id.padStart(4, '0')}
+                                                    </span>
+                                                    <span className="text-[9px] text-[#00ff41]/55 uppercase">
+                                                        rwx-r-x // {file.category.toUpperCase()}
+                                                    </span>
+                                                </div>
+                                                <h4 className="text-xs sm:text-sm font-bold text-[#00ff41] truncate tracking-wider">
+                                                    {file.name.toUpperCase()}
+                                                </h4>
+                                                <p className="text-[10px] text-[#00ff41]/60 truncate">
+                                                    {file.fileName} :: {file.size}
+                                                </p>
+                                            </div>
                                         </div>
 
-                                        <div className="flex items-center gap-4 shrink-0">
+                                        <div className="flex items-center gap-2 shrink-0 justify-end">
                                             <button
                                                 onClick={() => handlePreview(file)}
-                                                className="hidden md:flex items-center gap-2 text-[10px] font-bold text-[#00ff41] hover:bg-[#00ff41] hover:text-black px-3 py-1 border border-[#00ff41] transition-colors uppercase tracking-widest"
+                                                className="flex items-center gap-1.5 text-[10px] font-bold text-[#00ff41] hover:bg-[#00ff41] hover:text-black px-2.5 py-1.5 border border-[#00ff41]/70 transition-colors uppercase tracking-wider cursor-pointer"
                                             >
-                                                [ EXECUTE ]
+                                                <Eye size={12} />
+                                                <span>[ EXECUTE ]</span>
                                             </button>
                                             <button
                                                 onClick={() => handleDownload(file.fileName)}
-                                                className="flex items-center gap-2 text-[10px] font-bold text-[#00ff41] hover:bg-[#00ff41] hover:text-black px-3 py-1 border border-[#00ff41] transition-colors uppercase tracking-widest"
+                                                className="flex items-center gap-1.5 text-[10px] font-bold text-[#00ff41] hover:bg-[#00ff41] hover:text-black px-2.5 py-1.5 border border-[#00ff41]/70 transition-colors uppercase tracking-wider cursor-pointer"
                                             >
                                                 <Download size={12} />
-                                                <span className="hidden sm:inline">[ EXTRACT ]</span>
+                                                <span>[ EXTRACT ]</span>
                                             </button>
                                         </div>
                                     </div>
-
-                                    {/* Scanline on Hover */}
-                                    <div className="absolute top-0 left-0 w-full h-[1px] bg-[#00ff41] opacity-0 group-hover:opacity-50 group-hover:animate-scan-fast pointer-events-none"></div>
                                 </motion.div>
                             ))}
                         </div>
 
                         {filteredFiles.length === 0 && (
-                            <div className="text-center py-24 border-2 border-dashed border-white/5 rounded-[40px] bg-white/[0.01]">
-                                <Plus className="mx-auto text-gray-800 mb-4 animate-pulse" size={60} />
-                                <p className="text-gray-500 font-medium italic">No matches found in your vault.</p>
+                            <div className="text-center py-16 border border-dashed border-[#00ff41]/20 bg-black/60">
+                                <Plus className="mx-auto text-[#00ff41]/30 mb-3 animate-pulse" size={44} />
+                                <p className="text-[#00ff41]/60 text-xs uppercase tracking-widest">
+                                    0_RECORDS_MATCHED // ADJUST_QUERY
+                                </p>
                             </div>
                         )}
                     </div>
 
-                    {/* Right Sidebar - System Monitor */}
+                    {/* Right Sidebar - Cyber Radar & System Telemetry */}
                     <aside className="lg:col-span-3 space-y-4">
-                        {/* CPU Monitor */}
-                        <div className="border border-[#00ff41]/30 bg-black/90 p-4">
-                            <div className="text-[9px] opacity-50 mb-2 uppercase tracking-wider">CPU_USAGE</div>
-                            <div className="text-3xl font-black mb-3">{cpuUsage}%</div>
-                            <div className="w-full bg-[#00ff41]/20 h-2 rounded-sm overflow-hidden">
-                                <motion.div
-                                    className="bg-[#00ff41] h-full"
-                                    animate={{ width: `${cpuUsage}%` }}
-                                    transition={{ duration: 0.5 }}
-                                />
+                        {/* Cyber Radar Sweep */}
+                        <div className="border border-[#00ff41]/30 bg-black/90 p-4 flex items-center justify-between gap-3">
+                            <div>
+                                <div className="text-[9px] opacity-60 uppercase tracking-widest mb-1 flex items-center gap-1">
+                                    <Radar size={11} /> THREAT_RADAR
+                                </div>
+                                <div className="text-sm font-black text-[#00ff41]">SECTOR_CLEAR</div>
+                                <div className="text-[9px] opacity-55 mt-1">
+                                    SWEEP: 360° // 0_ANOMALIES
+                                </div>
                             </div>
-                            <div className="mt-2 text-[8px] opacity-40">CORES: 8 | THREADS: 16</div>
+                            <div className="relative w-16 h-16 shrink-0">
+                                <svg viewBox="0 0 80 80" className="w-full h-full">
+                                    <circle cx="40" cy="40" r="36" fill="none" stroke="#00ff41" strokeOpacity="0.25" strokeWidth="1" />
+                                    <circle cx="40" cy="40" r="24" fill="none" stroke="#00ff41" strokeOpacity="0.2" strokeWidth="1" />
+                                    <circle cx="40" cy="40" r="12" fill="none" stroke="#00ff41" strokeOpacity="0.2" strokeWidth="1" />
+                                    <line x1="40" y1="4" x2="40" y2="76" stroke="#00ff41" strokeOpacity="0.15" />
+                                    <line x1="4" y1="40" x2="76" y2="40" stroke="#00ff41" strokeOpacity="0.15" />
+                                    <motion.line
+                                        x1="40"
+                                        y1="40"
+                                        x2="40"
+                                        y2="4"
+                                        stroke="#00ff41"
+                                        strokeWidth="1.5"
+                                        style={{ transformOrigin: '40px 40px' }}
+                                        animate={{ rotate: 360 }}
+                                        transition={{ duration: 3.5, repeat: Infinity, ease: 'linear' }}
+                                    />
+                                    <circle cx="54" cy="26" r="2" fill="#00ff41" className="animate-ping" />
+                                </svg>
+                            </div>
                         </div>
 
-                        {/* RAM Monitor */}
-                        <div className="border border-[#00ff41]/30 bg-black/90 p-4">
-                            <div className="text-[9px] opacity-50 mb-2 uppercase tracking-wider">RAM_USAGE</div>
-                            <div className="text-3xl font-black mb-3">{ramUsage}%</div>
-                            <div className="w-full bg-[#00ff41]/20 h-2 rounded-sm overflow-hidden">
-                                <motion.div
-                                    className="bg-[#00ff41] h-full"
-                                    animate={{ width: `${ramUsage}%` }}
-                                    transition={{ duration: 0.5 }}
-                                />
+                        {/* CPU & RAM Monitors */}
+                        <div className="grid grid-cols-2 lg:grid-cols-1 gap-3">
+                            <div className="border border-[#00ff41]/30 bg-black/90 p-3.5">
+                                <div className="flex items-center justify-between text-[9px] opacity-60 mb-1.5 uppercase tracking-wider">
+                                    <span>CPU_LOAD</span>
+                                    <Cpu size={11} />
+                                </div>
+                                <div className="text-2xl font-black mb-2">{cpuUsage}%</div>
+                                <div className="w-full bg-[#00ff41]/20 h-1.5 overflow-hidden">
+                                    <motion.div
+                                        className="bg-[#00ff41] h-full"
+                                        animate={{ width: `${cpuUsage}%` }}
+                                        transition={{ duration: 0.5 }}
+                                    />
+                                </div>
+                                <div className="mt-1.5 text-[8px] opacity-45">CORES: 8 | THREADS: 16</div>
                             </div>
-                            <div className="mt-2 text-[8px] opacity-40">TOTAL: 64GB | AVAILABLE: {Math.floor(64 * (100 - ramUsage) / 100)}GB</div>
+
+                            <div className="border border-[#00ff41]/30 bg-black/90 p-3.5">
+                                <div className="text-[9px] opacity-60 mb-1.5 uppercase tracking-wider">RAM_ALLOC</div>
+                                <div className="text-2xl font-black mb-2">{ramUsage}%</div>
+                                <div className="w-full bg-[#00ff41]/20 h-1.5 overflow-hidden">
+                                    <motion.div
+                                        className="bg-[#00ff41] h-full"
+                                        animate={{ width: `${ramUsage}%` }}
+                                        transition={{ duration: 0.5 }}
+                                    />
+                                </div>
+                                <div className="mt-1.5 text-[8px] opacity-45">
+                                    64GB ECC // FREE: {Math.floor(64 * (100 - ramUsage) / 100)}GB
+                                </div>
+                            </div>
                         </div>
 
                         {/* Network Activity Graph */}
-                        <div className="border border-[#00ff41]/30 bg-black/90 p-4">
-                            <div className="text-[9px] opacity-50 mb-2 uppercase tracking-wider">NETWORK_SPEED</div>
-                            <div className="text-3xl font-black mb-3">{networkSpeed}<span className="text-sm ml-1">Mbps</span></div>
+                        <div className="border border-[#00ff41]/30 bg-black/90 p-3.5">
+                            <div className="flex items-center justify-between text-[9px] opacity-60 mb-1.5 uppercase tracking-wider">
+                                <span>NETWORK_UPLINK</span>
+                                <Wifi size={11} />
+                            </div>
+                            <div className="text-2xl font-black mb-2.5">
+                                {networkSpeed}<span className="text-xs ml-1">Mbps</span>
+                            </div>
                             <div className="space-y-1">
-                                {[...Array(6)].map((_, i) => (
-                                    <div key={i} className="flex gap-[2px] h-4">
-                                        {[...Array(30)].map((_, j) => (
+                                {networkBars.map((row, i) => (
+                                    <div key={i} className="flex items-end gap-[2px] h-3">
+                                        {row.map((h, j) => (
                                             <div
                                                 key={j}
-                                                className="flex-1 bg-[#00ff41]/20 transition-all duration-300"
-                                                style={{
-                                                    height: `${Math.random() * 100}%`,
-                                                    opacity: Math.random() * 0.5 + 0.3
-                                                }}
+                                                className="flex-1 bg-[#00ff41]/40 transition-all duration-300"
+                                                style={{ height: `${h}%` }}
                                             />
                                         ))}
                                     </div>
@@ -599,51 +835,50 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                         </div>
 
                         {/* Connection Info */}
-                        <div className="border border-[#00ff41]/30 bg-black/90 p-4">
-                            <div className="text-[9px] opacity-50 mb-3 uppercase tracking-wider">CONNECTION_INFO</div>
-                            <div className="space-y-2 text-[10px] font-mono">
+                        <div className="border border-[#00ff41]/30 bg-black/90 p-3.5">
+                            <div className="text-[9px] opacity-60 mb-2.5 uppercase tracking-wider">CONNECTION_NODE</div>
+                            <div className="space-y-1.5 text-[10px]">
                                 <div className="flex justify-between">
                                     <span className="opacity-50">LOCAL_IP:</span>
-                                    <span className="text-[#00ff41]">192.168.1.{Math.floor(Math.random() * 255)}</span>
+                                    <span className="text-[#00ff41]">192.168.1.{localIpOctet}</span>
                                 </div>
                                 <div className="flex justify-between">
                                     <span className="opacity-50">PORT:</span>
-                                    <span>8443</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="opacity-50">PROTOCOL:</span>
-                                    <span>HTTPS/2</span>
+                                    <span>8443/TLS</span>
                                 </div>
                                 <div className="flex justify-between">
                                     <span className="opacity-50">LATENCY:</span>
-                                    <span className="text-[#00ff41]">{Math.floor(Math.random() * 20 + 10)}ms</span>
+                                    <span className="text-[#00ff41]">{latency}ms</span>
                                 </div>
                                 <div className="flex justify-between">
                                     <span className="opacity-50">PACKETS:</span>
-                                    <span>{Math.floor(Math.random() * 10000 + 50000)}</span>
+                                    <span>{packets.toLocaleString()}</span>
                                 </div>
                             </div>
                         </div>
 
                         {/* Security Status */}
-                        <div className="border border-[#00ff41]/30 bg-black/90 p-4">
-                            <div className="text-[9px] opacity-50 mb-3 uppercase tracking-wider">SEC_STATUS</div>
-                            <div className="space-y-2 text-[10px]">
+                        <div className="border border-[#00ff41]/30 bg-black/90 p-3.5">
+                            <div className="flex items-center justify-between text-[9px] opacity-60 mb-2.5 uppercase tracking-wider">
+                                <span>SEC_MATRIX</span>
+                                <ShieldCheck size={11} />
+                            </div>
+                            <div className="space-y-1.5 text-[10px]">
                                 <div className="flex items-center gap-2">
                                     <div className="w-2 h-2 bg-[#00ff41] rounded-full animate-pulse"></div>
-                                    <span>FIREWALL: ACTIVE</span>
+                                    <span>FIREWALL: STRICT_ACTIVE</span>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <div className="w-2 h-2 bg-[#00ff41] rounded-full animate-pulse"></div>
-                                    <span>VPN: CONNECTED</span>
+                                    <span>TUNNEL: TOR / VPN_LOCK</span>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <div className="w-2 h-2 bg-[#00ff41] rounded-full animate-pulse"></div>
-                                    <span>ENCRYPTION: AES-256</span>
+                                    <span>CIPHER: AES-256-GCM</span>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                                    <span className="text-red-500">INTRUSION: NONE</span>
+                                    <span className="text-red-400">INTRUSION: 0_EVENTS</span>
                                 </div>
                             </div>
                         </div>
@@ -658,44 +893,37 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[200] flex items-center justify-center p-4 sm:p-8 bg-black/90 backdrop-blur-sm"
+                        className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-8 bg-black/90 backdrop-blur-sm"
                     >
-                        {/* Digital Noise Background for Preview */}
-                        <div className="absolute inset-0 opacity-[0.05] pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/asfalt-dark.png')]"></div>
-
                         <motion.div
-                            initial={{ scale: 0.9, y: 20 }}
+                            initial={{ scale: 0.92, y: 16 }}
                             animate={{ scale: 1, y: 0 }}
-                            exit={{ scale: 0.9, y: 20 }}
-                            className="relative w-full max-w-5xl max-h-[90vh] bg-black border-2 border-[#00ff41] shadow-[0_0_100px_rgba(0,255,65,0.2)] flex flex-col"
+                            exit={{ scale: 0.92, y: 16 }}
+                            className="relative w-full max-w-5xl max-h-[90vh] bg-black border-2 border-[#00ff41] shadow-[0_0_80px_rgba(0,255,65,0.2)] flex flex-col"
                         >
                             {/* Preview Header */}
-                            <div className="flex items-center justify-between p-4 border-b border-[#00ff41]/30 bg-[#00ff41]/5">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-2 h-2 bg-red-500 animate-pulse"></div>
-                                    <h3 className="text-sm font-black uppercase tracking-widest">
-                                        PREVIEWING: {previewFile.name}
+                            <div className="flex items-center justify-between p-3 sm:p-4 border-b border-[#00ff41]/30 bg-[#00ff41]/5">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    <div className="w-2 h-2 bg-red-500 animate-pulse shrink-0"></div>
+                                    <h3 className="text-xs sm:text-sm font-black uppercase tracking-widest truncate">
+                                        DECRYPTING: {previewFile.name}
                                     </h3>
                                 </div>
                                 <button
                                     onClick={() => setPreviewFile(null)}
-                                    className="p-2 hover:bg-[#00ff41] hover:text-black transition-all border border-[#00ff41]/30"
+                                    className="p-1.5 sm:p-2 hover:bg-[#00ff41] hover:text-black transition-all border border-[#00ff41]/30 cursor-pointer"
                                 >
-                                    <X size={20} />
+                                    <X size={18} />
                                 </button>
                             </div>
 
                             {/* Content Area - Data Display */}
-                            <div className="flex-1 overflow-auto bg-black p-6 relative">
-                                {/* Grid Background behind content */}
-                                <div className="absolute inset-0 opacity-10 pointer-events-none bg-[radial-gradient(#00ff41_1px,transparent_1px)] bg-[size:20px_20px]"></div>
-
+                            <div className="flex-1 overflow-auto bg-black p-4 sm:p-6 relative">
                                 <div className="relative z-10 max-w-4xl mx-auto">
-                                    {/* CNIC Front */}
                                     {previewFile.fileName === 'cnic_front.jpg' && (
-                                        <div className="border border-[#00ff41]/30 bg-black/80 p-6 space-y-4">
-                                            <h3 className="text-lg font-black text-[#00ff41] mb-4 border-b border-[#00ff41]/20 pb-2">CNIC_FRONT_DATA</h3>
-                                            <div className="grid grid-cols-2 gap-4 text-sm">
+                                        <div className="border border-[#00ff41]/30 bg-black/80 p-4 sm:p-6 space-y-4">
+                                            <h3 className="text-base sm:text-lg font-black text-[#00ff41] mb-4 border-b border-[#00ff41]/20 pb-2">CNIC_FRONT_DATA</h3>
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
                                                 <div><span className="opacity-50">NAME:</span> <span className="font-bold">{personalData.identity.cnic.fullName}</span></div>
                                                 <div><span className="opacity-50">FATHER_NAME:</span> <span className="font-bold">{personalData.identity.cnic.fatherName}</span></div>
                                                 <div><span className="opacity-50">CNIC_NO:</span> <span className="font-bold">{personalData.identity.cnic.cnicNumber}</span></div>
@@ -706,22 +934,20 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                                         </div>
                                     )}
 
-                                    {/* CNIC Back */}
                                     {previewFile.fileName === 'cnic_back.jpg' && (
-                                        <div className="border border-[#00ff41]/30 bg-black/80 p-6 space-y-4">
-                                            <h3 className="text-lg font-black text-[#00ff41] mb-4 border-b border-[#00ff41]/20 pb-2">CNIC_BACK_DATA</h3>
-                                            <div className="text-sm">
+                                        <div className="border border-[#00ff41]/30 bg-black/80 p-4 sm:p-6 space-y-4">
+                                            <h3 className="text-base sm:text-lg font-black text-[#00ff41] mb-4 border-b border-[#00ff41]/20 pb-2">CNIC_BACK_DATA</h3>
+                                            <div className="text-xs sm:text-sm">
                                                 <span className="opacity-50">ADDRESS:</span>
                                                 <p className="font-bold mt-2">{personalData.identity.cnic.address}</p>
                                             </div>
                                         </div>
                                     )}
 
-                                    {/* Domicile */}
                                     {previewFile.fileName === 'domicile.jpg' && (
-                                        <div className="border border-[#00ff41]/30 bg-black/80 p-6 space-y-4">
-                                            <h3 className="text-lg font-black text-[#00ff41] mb-4 border-b border-[#00ff41]/20 pb-2">DOMICILE_CERTIFICATE</h3>
-                                            <div className="grid grid-cols-2 gap-4 text-sm">
+                                        <div className="border border-[#00ff41]/30 bg-black/80 p-4 sm:p-6 space-y-4">
+                                            <h3 className="text-base sm:text-lg font-black text-[#00ff41] mb-4 border-b border-[#00ff41]/20 pb-2">DOMICILE_CERTIFICATE</h3>
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
                                                 <div><span className="opacity-50">NAME:</span> <span className="font-bold">{personalData.identity.domicile.name}</span></div>
                                                 <div><span className="opacity-50">FATHER_NAME:</span> <span className="font-bold">{personalData.identity.domicile.fatherName}</span></div>
                                                 <div><span className="opacity-50">DISTRICT:</span> <span className="font-bold">{personalData.identity.domicile.district}</span></div>
@@ -730,22 +956,20 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                                         </div>
                                     )}
 
-                                    {/* Matric Marksheet */}
                                     {previewFile.fileName === 'matric_marksheet.jpg' && (
-                                        <div className="border-2 border-[#00ff41]/40 bg-black/90 p-8 space-y-6 max-w-3xl mx-auto">
-                                            <div className="text-center border-b-2 border-[#00ff41]/30 pb-4 mb-6">
-                                                <h3 className="text-2xl font-black text-[#00ff41] mb-2">SECONDARY SCHOOL CERTIFICATE</h3>
+                                        <div className="border-2 border-[#00ff41]/40 bg-black/90 p-4 sm:p-8 space-y-6 max-w-3xl mx-auto">
+                                            <div className="text-center border-b-2 border-[#00ff41]/30 pb-4">
+                                                <h3 className="text-lg sm:text-2xl font-black text-[#00ff41] mb-2">SECONDARY SCHOOL CERTIFICATE</h3>
                                                 <p className="text-xs opacity-60">MATRIC EXAMINATION MARKSHEET</p>
                                             </div>
-
-                                            <div className="grid grid-cols-2 gap-x-8 gap-y-4 text-base mb-6">
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                                                 <div className="border-l-2 border-[#00ff41]/30 pl-3">
                                                     <span className="text-xs opacity-50 block">NAME</span>
-                                                    <span className="font-bold text-lg">{personalData.education.matricMarksheet.studentName}</span>
+                                                    <span className="font-bold">{personalData.education.matricMarksheet.studentName}</span>
                                                 </div>
                                                 <div className="border-l-2 border-[#00ff41]/30 pl-3">
                                                     <span className="text-xs opacity-50 block">ROLL NUMBER</span>
-                                                    <span className="font-bold text-lg">{personalData.education.matricMarksheet.rollNumber}</span>
+                                                    <span className="font-bold">{personalData.education.matricMarksheet.rollNumber}</span>
                                                 </div>
                                                 <div className="border-l-2 border-[#00ff41]/30 pl-3">
                                                     <span className="text-xs opacity-50 block">BOARD</span>
@@ -756,65 +980,61 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                                                     <span className="font-bold">{personalData.education.matricMarksheet.year}</span>
                                                 </div>
                                             </div>
-
-                                            <div className="border border-[#00ff41]/30 rounded-sm overflow-hidden">
-                                                <table className="w-full text-sm">
+                                            <div className="border border-[#00ff41]/30 overflow-x-auto">
+                                                <table className="w-full text-xs sm:text-sm">
                                                     <thead>
                                                         <tr className="bg-[#00ff41]/10 border-b-2 border-[#00ff41]/30">
-                                                            <th className="text-left py-3 px-4 font-black">SUBJECT</th>
-                                                            <th className="text-center py-3 px-4 font-black">MAX</th>
-                                                            <th className="text-center py-3 px-4 font-black">OBTAINED</th>
-                                                            <th className="text-center py-3 px-4 font-black">GRADE</th>
+                                                            <th className="text-left py-2.5 px-3 font-black">SUBJECT</th>
+                                                            <th className="text-center py-2.5 px-3 font-black">MAX</th>
+                                                            <th className="text-center py-2.5 px-3 font-black">OBTAINED</th>
+                                                            <th className="text-center py-2.5 px-3 font-black">GRADE</th>
                                                         </tr>
                                                     </thead>
                                                     <tbody>
-                                                        {personalData.education.matricMarksheet.subjects.map((sub: any, i: any) => (
+                                                        {personalData.education.matricMarksheet.subjects.map((sub: any, i: number) => (
                                                             <tr key={i} className="border-b border-[#00ff41]/10 hover:bg-[#00ff41]/5">
-                                                                <td className="py-3 px-4">{sub.name}</td>
-                                                                <td className="text-center py-3 px-4 opacity-70">{sub.totalMarks}</td>
-                                                                <td className="text-center py-3 px-4 font-bold">{sub.obtainedMarks}</td>
-                                                                <td className="text-center py-3 px-4">
-                                                                    <span className="px-2 py-1 bg-[#00ff41]/20 text-[#00ff41] font-bold rounded">{sub.grade}</span>
+                                                                <td className="py-2.5 px-3">{sub.name}</td>
+                                                                <td className="text-center py-2.5 px-3 opacity-70">{sub.totalMarks}</td>
+                                                                <td className="text-center py-2.5 px-3 font-bold">{sub.obtainedMarks}</td>
+                                                                <td className="text-center py-2.5 px-3">
+                                                                    <span className="px-2 py-0.5 bg-[#00ff41]/20 text-[#00ff41] font-bold">{sub.grade}</span>
                                                                 </td>
                                                             </tr>
                                                         ))}
                                                     </tbody>
                                                 </table>
                                             </div>
-
-                                            <div className="grid grid-cols-3 gap-4 mt-6 pt-6 border-t-2 border-[#00ff41]/30">
-                                                <div className="text-center p-4 bg-[#00ff41]/5 border border-[#00ff41]/20">
-                                                    <span className="text-xs opacity-50 block mb-1">TOTAL MARKS</span>
-                                                    <span className="text-xl font-black">{personalData.education.matricMarksheet.totalMarks}</span>
+                                            <div className="grid grid-cols-3 gap-3 pt-4 border-t-2 border-[#00ff41]/30">
+                                                <div className="text-center p-3 bg-[#00ff41]/5 border border-[#00ff41]/20">
+                                                    <span className="text-[10px] opacity-50 block mb-1">TOTAL</span>
+                                                    <span className="text-base sm:text-xl font-black">{personalData.education.matricMarksheet.totalMarks}</span>
                                                 </div>
-                                                <div className="text-center p-4 bg-[#00ff41]/5 border border-[#00ff41]/20">
-                                                    <span className="text-xs opacity-50 block mb-1">PERCENTAGE</span>
-                                                    <span className="text-xl font-black text-[#00ff41]">{personalData.education.matricMarksheet.percentage}</span>
+                                                <div className="text-center p-3 bg-[#00ff41]/5 border border-[#00ff41]/20">
+                                                    <span className="text-[10px] opacity-50 block mb-1">PERCENT</span>
+                                                    <span className="text-base sm:text-xl font-black text-[#00ff41]">{personalData.education.matricMarksheet.percentage}</span>
                                                 </div>
-                                                <div className="text-center p-4 bg-[#00ff41]/10 border-2 border-[#00ff41]/40">
-                                                    <span className="text-xs opacity-50 block mb-1">GRADE</span>
-                                                    <span className="text-2xl font-black text-[#00ff41]">{personalData.education.matricMarksheet.grade}</span>
+                                                <div className="text-center p-3 bg-[#00ff41]/10 border-2 border-[#00ff41]/40">
+                                                    <span className="text-[10px] opacity-50 block mb-1">GRADE</span>
+                                                    <span className="text-lg sm:text-2xl font-black text-[#00ff41]">{personalData.education.matricMarksheet.grade}</span>
                                                 </div>
                                             </div>
                                         </div>
                                     )}
 
-                                    {/* FSc Marksheet */}
                                     {previewFile.fileName === 'fsc_marksheet.jpg' && (
-                                        <div className="border-2 border-[#00ff41]/40 bg-black/90 p-8 space-y-6 max-w-3xl mx-auto">
-                                            <div className="text-center border-b-2 border-[#00ff41]/30 pb-4 mb-6">
-                                                <h3 className="text-2xl font-black text-[#00ff41] mb-2">HIGHER SECONDARY SCHOOL CERTIFICATE</h3>
+                                        <div className="border-2 border-[#00ff41]/40 bg-black/90 p-4 sm:p-8 space-y-6 max-w-3xl mx-auto">
+                                            <div className="text-center border-b-2 border-[#00ff41]/30 pb-4">
+                                                <h3 className="text-lg sm:text-2xl font-black text-[#00ff41] mb-2">HIGHER SECONDARY SCHOOL CERTIFICATE</h3>
                                                 <p className="text-xs opacity-60">FSC EXAMINATION MARKSHEET</p>
                                             </div>
-
-                                            <div className="grid grid-cols-2 gap-x-8 gap-y-4 text-base mb-6">
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                                                 <div className="border-l-2 border-[#00ff41]/30 pl-3">
                                                     <span className="text-xs opacity-50 block">NAME</span>
-                                                    <span className="font-bold text-lg">{personalData.education.fscMarksheet.studentName}</span>
+                                                    <span className="font-bold">{personalData.education.fscMarksheet.studentName}</span>
                                                 </div>
                                                 <div className="border-l-2 border-[#00ff41]/30 pl-3">
                                                     <span className="text-xs opacity-50 block">ROLL NUMBER</span>
-                                                    <span className="font-bold text-lg">{personalData.education.fscMarksheet.rollNumber}</span>
+                                                    <span className="font-bold">{personalData.education.fscMarksheet.rollNumber}</span>
                                                 </div>
                                                 <div className="border-l-2 border-[#00ff41]/30 pl-3">
                                                     <span className="text-xs opacity-50 block">BOARD</span>
@@ -825,54 +1045,51 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                                                     <span className="font-bold">{personalData.education.fscMarksheet.group}</span>
                                                 </div>
                                             </div>
-
-                                            <div className="border border-[#00ff41]/30 rounded-sm overflow-hidden">
-                                                <table className="w-full text-sm">
+                                            <div className="border border-[#00ff41]/30 overflow-x-auto">
+                                                <table className="w-full text-xs sm:text-sm">
                                                     <thead>
                                                         <tr className="bg-[#00ff41]/10 border-b-2 border-[#00ff41]/30">
-                                                            <th className="text-left py-3 px-4 font-black">SUBJECT</th>
-                                                            <th className="text-center py-3 px-4 font-black">MAX</th>
-                                                            <th className="text-center py-3 px-4 font-black">OBTAINED</th>
-                                                            <th className="text-center py-3 px-4 font-black">GRADE</th>
+                                                            <th className="text-left py-2.5 px-3 font-black">SUBJECT</th>
+                                                            <th className="text-center py-2.5 px-3 font-black">MAX</th>
+                                                            <th className="text-center py-2.5 px-3 font-black">OBTAINED</th>
+                                                            <th className="text-center py-2.5 px-3 font-black">GRADE</th>
                                                         </tr>
                                                     </thead>
                                                     <tbody>
-                                                        {personalData.education.fscMarksheet.subjects.map((sub: any, i: any) => (
+                                                        {personalData.education.fscMarksheet.subjects.map((sub: any, i: number) => (
                                                             <tr key={i} className="border-b border-[#00ff41]/10 hover:bg-[#00ff41]/5">
-                                                                <td className="py-3 px-4">{sub.name}</td>
-                                                                <td className="text-center py-3 px-4 opacity-70">{sub.totalMarks}</td>
-                                                                <td className="text-center py-3 px-4 font-bold">{sub.obtainedMarks}</td>
-                                                                <td className="text-center py-3 px-4">
-                                                                    <span className="px-2 py-1 bg-[#00ff41]/20 text-[#00ff41] font-bold rounded">{sub.grade}</span>
+                                                                <td className="py-2.5 px-3">{sub.name}</td>
+                                                                <td className="text-center py-2.5 px-3 opacity-70">{sub.totalMarks}</td>
+                                                                <td className="text-center py-2.5 px-3 font-bold">{sub.obtainedMarks}</td>
+                                                                <td className="text-center py-2.5 px-3">
+                                                                    <span className="px-2 py-0.5 bg-[#00ff41]/20 text-[#00ff41] font-bold">{sub.grade}</span>
                                                                 </td>
                                                             </tr>
                                                         ))}
                                                     </tbody>
                                                 </table>
                                             </div>
-
-                                            <div className="grid grid-cols-3 gap-4 mt-6 pt-6 border-t-2 border-[#00ff41]/30">
-                                                <div className="text-center p-4 bg-[#00ff41]/5 border border-[#00ff41]/20">
-                                                    <span className="text-xs opacity-50 block mb-1">TOTAL MARKS</span>
-                                                    <span className="text-xl font-black">{personalData.education.fscMarksheet.totalMarks}</span>
+                                            <div className="grid grid-cols-3 gap-3 pt-4 border-t-2 border-[#00ff41]/30">
+                                                <div className="text-center p-3 bg-[#00ff41]/5 border border-[#00ff41]/20">
+                                                    <span className="text-[10px] opacity-50 block mb-1">TOTAL</span>
+                                                    <span className="text-base sm:text-xl font-black">{personalData.education.fscMarksheet.totalMarks}</span>
                                                 </div>
-                                                <div className="text-center p-4 bg-[#00ff41]/5 border border-[#00ff41]/20">
-                                                    <span className="text-xs opacity-50 block mb-1">PERCENTAGE</span>
-                                                    <span className="text-xl font-black text-[#00ff41]">{personalData.education.fscMarksheet.percentage}</span>
+                                                <div className="text-center p-3 bg-[#00ff41]/5 border border-[#00ff41]/20">
+                                                    <span className="text-[10px] opacity-50 block mb-1">PERCENT</span>
+                                                    <span className="text-base sm:text-xl font-black text-[#00ff41]">{personalData.education.fscMarksheet.percentage}</span>
                                                 </div>
-                                                <div className="text-center p-4 bg-[#00ff41]/10 border-2 border-[#00ff41]/40">
-                                                    <span className="text-xs opacity-50 block mb-1">GRADE</span>
-                                                    <span className="text-2xl font-black text-[#00ff41]">{personalData.education.fscMarksheet.grade}</span>
+                                                <div className="text-center p-3 bg-[#00ff41]/10 border-2 border-[#00ff41]/40">
+                                                    <span className="text-[10px] opacity-50 block mb-1">GRADE</span>
+                                                    <span className="text-lg sm:text-2xl font-black text-[#00ff41]">{personalData.education.fscMarksheet.grade}</span>
                                                 </div>
                                             </div>
                                         </div>
                                     )}
 
-                                    {/* ADCS Degree */}
                                     {previewFile.fileName === 'adcs_degree.jpg' && (
-                                        <div className="border border-[#00ff41]/30 bg-black/80 p-6 space-y-4">
-                                            <h3 className="text-lg font-black text-[#00ff41] mb-4 border-b border-[#00ff41]/20 pb-2">ADCS_DEGREE</h3>
-                                            <div className="grid grid-cols-2 gap-4 text-sm">
+                                        <div className="border border-[#00ff41]/30 bg-black/80 p-4 sm:p-6 space-y-4">
+                                            <h3 className="text-base sm:text-lg font-black text-[#00ff41] mb-4 border-b border-[#00ff41]/20 pb-2">ADCS_DEGREE</h3>
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
                                                 <div><span className="opacity-50">NAME:</span> <span className="font-bold">{personalData.education.adcs.studentName}</span></div>
                                                 <div><span className="opacity-50">REG_NO:</span> <span className="font-bold">{personalData.education.adcs.registrationNumber}</span></div>
                                                 <div><span className="opacity-50">PROGRAM:</span> <span className="font-bold">{personalData.education.adcs.program}</span></div>
@@ -883,113 +1100,76 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                                         </div>
                                     )}
 
-                                    {/* Matric Degree */}
                                     {previewFile.fileName === 'matric_degree.jpg' && (
-                                        <div className="border-2 border-[#00ff41]/40 bg-black/90 p-8 max-w-2xl mx-auto">
-                                            <div className="text-center border-b-2 border-[#00ff41]/30 pb-6 mb-8">
-                                                <div className="text-6xl mb-4 opacity-20">🎓</div>
-                                                <h3 className="text-3xl font-black text-[#00ff41] mb-3">DEGREE CERTIFICATE</h3>
-                                                <p className="text-sm opacity-60">SECONDARY SCHOOL CERTIFICATE</p>
+                                        <div className="border-2 border-[#00ff41]/40 bg-black/90 p-5 sm:p-8 max-w-2xl mx-auto text-center space-y-5">
+                                            <div className="border-b-2 border-[#00ff41]/30 pb-4">
+                                                <h3 className="text-xl sm:text-3xl font-black text-[#00ff41] mb-2">DEGREE CERTIFICATE</h3>
+                                                <p className="text-xs opacity-60">SECONDARY SCHOOL CERTIFICATE</p>
                                             </div>
-
-                                            <div className="space-y-6 text-center">
-                                                <div>
-                                                    <p className="text-sm opacity-50 mb-2">This is to certify that</p>
-                                                    <p className="text-2xl font-black text-[#00ff41]">{personalData.education.matricDegree.studentName}</p>
-                                                </div>
-
-                                                <div>
-                                                    <p className="text-sm opacity-50 mb-2">Son/Daughter of</p>
-                                                    <p className="text-xl font-bold">{personalData.education.matricDegree.fatherName}</p>
-                                                </div>
-
-                                                <div className="py-4">
-                                                    <p className="text-sm opacity-50">has passed the</p>
-                                                    <p className="text-lg font-bold mt-2">{personalData.education.matricDegree.examination}</p>
-                                                </div>
-
-                                                <div className="grid grid-cols-2 gap-6 py-6 border-t border-b border-[#00ff41]/20">
-                                                    <div className="text-center">
-                                                        <span className="text-xs opacity-50 block mb-1">ROLL NUMBER</span>
-                                                        <span className="text-lg font-bold">{personalData.education.matricDegree.rollNumber}</span>
-                                                    </div>
-                                                    <div className="text-center">
-                                                        <span className="text-xs opacity-50 block mb-1">YEAR</span>
-                                                        <span className="text-lg font-bold">{personalData.education.matricDegree.year}</span>
-                                                    </div>
-                                                </div>
-
-                                                <div className="pt-4">
-                                                    <p className="text-xs opacity-50 mb-2">GRADE OBTAINED</p>
-                                                    <p className="text-3xl font-black text-[#00ff41]">{personalData.education.matricDegree.grade}</p>
-                                                </div>
-
-                                                <div className="text-xs opacity-40 pt-6">
-                                                    <p>{personalData.education.matricDegree.board}</p>
-                                                    <p className="mt-2">Issued: {personalData.education.matricDegree.dateOfIssue}</p>
-                                                </div>
+                                            <div>
+                                                <p className="text-xs opacity-50 mb-1">This is to certify that</p>
+                                                <p className="text-xl sm:text-2xl font-black text-[#00ff41]">{personalData.education.matricDegree.studentName}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-xs opacity-50 mb-1">Son/Daughter of</p>
+                                                <p className="text-lg font-bold">{personalData.education.matricDegree.fatherName}</p>
+                                            </div>
+                                            <p className="text-sm font-bold">{personalData.education.matricDegree.examination}</p>
+                                            <div className="grid grid-cols-2 gap-4 py-4 border-y border-[#00ff41]/20">
+                                                <div><span className="text-xs opacity-50 block">ROLL NUMBER</span><span className="font-bold">{personalData.education.matricDegree.rollNumber}</span></div>
+                                                <div><span className="text-xs opacity-50 block">YEAR</span><span className="font-bold">{personalData.education.matricDegree.year}</span></div>
+                                            </div>
+                                            <div>
+                                                <p className="text-xs opacity-50 mb-1">GRADE OBTAINED</p>
+                                                <p className="text-2xl sm:text-3xl font-black text-[#00ff41]">{personalData.education.matricDegree.grade}</p>
+                                            </div>
+                                            <div className="text-xs opacity-40">
+                                                <p>{personalData.education.matricDegree.board}</p>
+                                                <p className="mt-1">Issued: {personalData.education.matricDegree.dateOfIssue}</p>
                                             </div>
                                         </div>
                                     )}
 
-                                    {/* FSc Degree */}
                                     {previewFile.fileName === 'fsc_degree.jpg' && (
-                                        <div className="border-2 border-[#00ff41]/40 bg-black/90 p-8 max-w-2xl mx-auto">
-                                            <div className="text-center border-b-2 border-[#00ff41]/30 pb-6 mb-8">
-                                                <div className="text-6xl mb-4 opacity-20">🎓</div>
-                                                <h3 className="text-3xl font-black text-[#00ff41] mb-3">DEGREE CERTIFICATE</h3>
-                                                <p className="text-sm opacity-60">HIGHER SECONDARY SCHOOL CERTIFICATE</p>
+                                        <div className="border-2 border-[#00ff41]/40 bg-black/90 p-5 sm:p-8 max-w-2xl mx-auto text-center space-y-5">
+                                            <div className="border-b-2 border-[#00ff41]/30 pb-4">
+                                                <h3 className="text-xl sm:text-3xl font-black text-[#00ff41] mb-2">DEGREE CERTIFICATE</h3>
+                                                <p className="text-xs opacity-60">HIGHER SECONDARY SCHOOL CERTIFICATE</p>
                                             </div>
-
-                                            <div className="space-y-6 text-center">
-                                                <div>
-                                                    <p className="text-sm opacity-50 mb-2">This is to certify that</p>
-                                                    <p className="text-2xl font-black text-[#00ff41]">{personalData.education.fscDegree.studentName}</p>
-                                                </div>
-
-                                                <div>
-                                                    <p className="text-sm opacity-50 mb-2">Son/Daughter of</p>
-                                                    <p className="text-xl font-bold">{personalData.education.fscDegree.fatherName}</p>
-                                                </div>
-
-                                                <div className="py-4">
-                                                    <p className="text-sm opacity-50">has passed the</p>
-                                                    <p className="text-lg font-bold mt-2">{personalData.education.fscDegree.examination}</p>
-                                                    <p className="text-base mt-2 opacity-70">Group: {personalData.education.fscDegree.group}</p>
-                                                </div>
-
-                                                <div className="grid grid-cols-2 gap-6 py-6 border-t border-b border-[#00ff41]/20">
-                                                    <div className="text-center">
-                                                        <span className="text-xs opacity-50 block mb-1">ROLL NUMBER</span>
-                                                        <span className="text-lg font-bold">{personalData.education.fscDegree.rollNumber}</span>
-                                                    </div>
-                                                    <div className="text-center">
-                                                        <span className="text-xs opacity-50 block mb-1">YEAR</span>
-                                                        <span className="text-lg font-bold">{personalData.education.fscDegree.year}</span>
-                                                    </div>
-                                                </div>
-
-                                                <div className="pt-4">
-                                                    <p className="text-xs opacity-50 mb-2">GRADE OBTAINED</p>
-                                                    <p className="text-3xl font-black text-[#00ff41]">{personalData.education.fscDegree.grade}</p>
-                                                </div>
-
-                                                <div className="text-xs opacity-40 pt-6">
-                                                    <p>{personalData.education.fscDegree.board}</p>
-                                                    <p className="mt-2">Issued: {personalData.education.fscDegree.dateOfIssue}</p>
-                                                </div>
+                                            <div>
+                                                <p className="text-xs opacity-50 mb-1">This is to certify that</p>
+                                                <p className="text-xl sm:text-2xl font-black text-[#00ff41]">{personalData.education.fscDegree.studentName}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-xs opacity-50 mb-1">Son/Daughter of</p>
+                                                <p className="text-lg font-bold">{personalData.education.fscDegree.fatherName}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-sm font-bold">{personalData.education.fscDegree.examination}</p>
+                                                <p className="text-xs opacity-70 mt-1">Group: {personalData.education.fscDegree.group}</p>
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-4 py-4 border-y border-[#00ff41]/20">
+                                                <div><span className="text-xs opacity-50 block">ROLL NUMBER</span><span className="font-bold">{personalData.education.fscDegree.rollNumber}</span></div>
+                                                <div><span className="text-xs opacity-50 block">YEAR</span><span className="font-bold">{personalData.education.fscDegree.year}</span></div>
+                                            </div>
+                                            <div>
+                                                <p className="text-xs opacity-50 mb-1">GRADE OBTAINED</p>
+                                                <p className="text-2xl sm:text-3xl font-black text-[#00ff41]">{personalData.education.fscDegree.grade}</p>
+                                            </div>
+                                            <div className="text-xs opacity-40">
+                                                <p>{personalData.education.fscDegree.board}</p>
+                                                <p className="mt-1">Issued: {personalData.education.fscDegree.dateOfIssue}</p>
                                             </div>
                                         </div>
                                     )}
 
-                                    {/* APS Character Certificate */}
                                     {previewFile.fileName === 'APScharacterCertificate.jpg' && (
-                                        <div className="border border-[#00ff41]/30 bg-black/80 p-6 space-y-4">
-                                            <h3 className="text-lg font-black text-[#00ff41] mb-4 border-b border-[#00ff41]/20 pb-2">CHARACTER_CERTIFICATE</h3>
-                                            <div className="grid grid-cols-2 gap-4 text-sm">
+                                        <div className="border border-[#00ff41]/30 bg-black/80 p-4 sm:p-6 space-y-4">
+                                            <h3 className="text-base sm:text-lg font-black text-[#00ff41] mb-4 border-b border-[#00ff41]/20 pb-2">CHARACTER_CERTIFICATE</h3>
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
                                                 <div><span className="opacity-50">NAME:</span> <span className="font-bold">{personalData.education.apsCharacter.studentName}</span></div>
                                                 <div><span className="opacity-50">FATHER_NAME:</span> <span className="font-bold">{personalData.education.apsCharacter.fatherName}</span></div>
-                                                <div className="col-span-2"><span className="opacity-50">SCHOOL:</span> <span className="font-bold">{personalData.education.apsCharacter.school}</span></div>
+                                                <div className="sm:col-span-2"><span className="opacity-50">SCHOOL:</span> <span className="font-bold">{personalData.education.apsCharacter.school}</span></div>
                                                 <div><span className="opacity-50">LOCATION:</span> <span className="font-bold">{personalData.education.apsCharacter.location}</span></div>
                                                 <div><span className="opacity-50">PERIOD:</span> <span className="font-bold">{personalData.education.apsCharacter.period}</span></div>
                                                 <div><span className="opacity-50">CONDUCT:</span> <span className="font-bold text-[#00ff41]">{personalData.education.apsCharacter.conduct}</span></div>
@@ -1000,54 +1180,22 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                                         </div>
                                     )}
 
-                                    {/* KIU Fee Slip - SHOWS REAL IMAGE */}
-                                    {previewFile.fileName === 'kiuAdmissionFeeSlip.jpg' && (
-                                        <div className="flex items-center justify-center p-4">
+                                    {['kiuAdmissionFeeSlip.jpg', 'kiuAdmissionSlipChalan.jpg', '70tyBikeDoc.jpg'].includes(previewFile.fileName) && (
+                                        <div className="flex items-center justify-center p-2 sm:p-4">
                                             <img
                                                 src={`/api/vault/files/${previewFile.fileName}`}
-                                                alt="KIU Fee Slip"
-                                                className="max-w-full max-h-[75vh] object-contain border border-[#00ff41]/20 shadow-[0_0_30px_rgba(0,255,65,0.1)]"
+                                                alt={previewFile.name}
+                                                className="max-w-full max-h-[75vh] object-contain border border-[#00ff41]/25 shadow-[0_0_30px_rgba(0,255,65,0.12)]"
                                             />
-                                        </div>
-                                    )}
-
-                                    {/* KIU Admission Slip - SHOWS REAL IMAGE */}
-                                    {previewFile.fileName === 'kiuAdmissionSlipChalan.jpg' && (
-                                        <div className="flex items-center justify-center p-4">
-                                            <img
-                                                src={`/api/vault/files/${previewFile.fileName}`}
-                                                alt="KIU Admission Slip"
-                                                className="max-w-full max-h-[75vh] object-contain border border-[#00ff41]/20 shadow-[0_0_30px_rgba(0,255,65,0.1)]"
-                                            />
-                                        </div>
-                                    )}
-
-                                    {/* Bike Document - SHOWS REAL IMAGE */}
-                                    {previewFile.fileName === '70tyBikeDoc.jpg' && (
-                                        <div className="flex items-center justify-center p-4">
-                                            <img
-                                                src={`/api/vault/files/${previewFile.fileName}`}
-                                                alt="Bike Registration Document"
-                                                className="max-w-full max-h-[75vh] object-contain border border-[#00ff41]/20 shadow-[0_0_30px_rgba(0,255,65,0.1)]"
-                                            />
-                                        </div>
-                                    )}
-
-                                    {/* Default for other documents */}
-                                    {!['cnic_front.jpg', 'cnic_back.jpg', 'domicile.jpg', 'matric_marksheet.jpg', 'matric_degree.jpg', 'fsc_marksheet.jpg', 'fsc_degree.jpg', 'adcs_degree.jpg', 'APScharacterCertificate.jpg', 'kiuAdmissionFeeSlip.jpg', 'kiuAdmissionSlipChalan.jpg', '70tyBikeDoc.jpg'].includes(previewFile.fileName) && (
-                                        <div className="border border-[#00ff41]/30 bg-black/80 p-6 text-center">
-                                            <Database size={48} className="mx-auto mb-4 opacity-30" />
-                                            <p className="text-sm opacity-50">DATA_NOT_CONFIGURED</p>
-                                            <p className="text-xs opacity-30 mt-2">Add data for this document in personalVaultData.ts</p>
                                         </div>
                                     )}
                                 </div>
                             </div>
 
                             {/* Footer Info */}
-                            <div className="p-2 border-t border-[#00ff41]/30 bg-black text-[10px] text-[#00ff41]/60 flex justify-between font-mono">
+                            <div className="p-2.5 border-t border-[#00ff41]/30 bg-black text-[10px] text-[#00ff41]/70 flex justify-between">
                                 <span>STATUS: DECRYPTED</span>
-                                <span>SIZE: UNCOMPRESSED</span>
+                                <span>AES-256-GCM // VERIFIED</span>
                             </div>
                         </motion.div>
                     </motion.div>

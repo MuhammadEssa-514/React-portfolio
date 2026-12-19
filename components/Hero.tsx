@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import Link from 'next/link';
 import Image from 'next/image';
 import ParticleBackground from './ParticleBackground';
+import HackerMaskTrigger from './HackerMaskTrigger';
 import { Mail, Phone, Facebook, Twitter, Linkedin } from 'lucide-react';
 
 export default function Hero() {
@@ -13,7 +14,7 @@ export default function Hero() {
             {/* Particle Background */}
             <ParticleBackground />
 
-            <div className="z-10 w-full max-w-7xl flex flex-col md:flex-row items-center justify-between gap-12 lg:gap-20">
+            <div className="z-10 w-full max-w-7xl flex flex-col md:flex-row items-center justify-between gap-8 lg:gap-10">
 
                 {/* Left Column: Text Content */}
                 <div className="flex-1 text-center md:text-left mt-17 md:mt-20">
@@ -65,6 +66,9 @@ export default function Hero() {
                         </div>
                     </motion.div>
                 </div>
+
+                {/* Center: Hacker Mask Secret Vault Trigger */}
+                <HackerMaskTrigger />
 
                 {/* Right Column: Profile Image */}
                 <div className="flex-1 flex justify-center md:justify-end relative mt-6 md:mr-4">
