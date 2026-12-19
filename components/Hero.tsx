@@ -5,11 +5,12 @@ import Link from 'next/link';
 import Image from 'next/image';
 import ParticleBackground from './ParticleBackground';
 import HackerMaskTrigger from './HackerMaskTrigger';
+import HeroTopologyGraph from './HeroTopologyGraph';
 import { Mail, Phone, Facebook, Twitter, Linkedin } from 'lucide-react';
 
 export default function Hero() {
     return (
-        <section id="home" className="relative min-h-screen flex flex-col md:flex-row md:items-center justify-center overflow-visible bg-transparent px-4 sm:px-6 lg:px-8 transition-colors duration-300">
+        <section id="home" className="relative min-h-screen flex flex-col items-center justify-center overflow-visible bg-transparent px-4 sm:px-6 lg:px-8 pt-20 pb-8 md:pt-24 md:pb-10 transition-colors duration-300">
 
             {/* Particle Background */}
             <ParticleBackground />
@@ -105,6 +106,9 @@ export default function Hero() {
                 </div>
 
             </div>
+
+            {/* Live Cyber Topology Graph */}
+            <HeroTopologyGraph />
         </section>
     );
 }
