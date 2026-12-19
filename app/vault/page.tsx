@@ -12,10 +12,16 @@ import {
     Activity,
     Database,
     X,
-    ShieldCheck,
+    ShieldAlert,
     Wifi,
     Cpu,
-    Radar
+    Radar,
+    Crosshair,
+    Zap,
+    Skull,
+    Lock,
+    Radio,
+    Flame
 } from 'lucide-react';
 import { personalData } from '@/data/personalVaultData';
 
@@ -46,6 +52,24 @@ const vaultDocuments: PrivateFile[] = [
 
 const categories = ['All', 'Identity', 'Matric', 'FSc', 'ADCS', 'Other', 'Passwords'];
 
+const ATTACK_VECTORS = [
+    { id: 'SYN_FLOOD', label: 'SYN_FLOOD_L4', port: '443', rate: '48.2 Gbps' },
+    { id: 'SQL_INJECT', label: 'SQL_INJECTION_UNION', port: '3306', rate: '12.4k req/s' },
+    { id: 'SSH_BRUTE', label: 'SSH_HYDRA_BRUTE', port: '22', rate: '8.9k keys/s' },
+    { id: 'ZERO_DAY', label: '0DAY_RCE_OVERFLOW', port: '8080', rate: 'SHELL_SPAWN' },
+    { id: 'ARP_SPOOF', label: 'ARP_MITM_POISON', port: 'ANY', rate: '100% INTERCEPT' },
+    { id: 'WAF_BYPASS', label: 'CLOUD_WAF_BYPASS', port: '443', rate: 'STEALTH_X9' },
+];
+
+const HEX_MEMORY_LINES = [
+    '0x0040: 48 65 6C 6C 6F 20 52 6F  6F 74 21 00 90 90 FF A3  |Hello Root!.....|',
+    '0x0050: 7F 45 4C 46 02 01 01 00  55 48 89 E5 48 83 EC 10  |.ELF....UH..H...|',
+    '0x0060: EB 1F 5E 89 76 08 31 C0  88 46 07 89 46 0C B0 0B  |..^.v.1..F..F...|',
+    '0x0070: 89 F3 8D 4E 08 8D 56 0C  CD 80 31 DB 89 D8 40 CD  |...N..V...1...@.|',
+    '0x0080: E8 DC FF FF FF 2F 62 69  6E 2F 73 68 00 41 41 41  |...../bin/sh.AAA|',
+    '0x0090: DE AD BE EF CA FE BA BE  00 FF 13 37 42 42 42 42  |...........7BBBB|',
+];
+
 export default function VaultDashboard() {
     const router = useRouter();
     const [activeCategory, setActiveCategory] = useState('All');
@@ -53,16 +77,37 @@ export default function VaultDashboard() {
     const [previewFile, setPreviewFile] = useState<PrivateFile | null>(null);
     const [booting, setBooting] = useState(true);
     const [bootLines, setBootLines] = useState<string[]>([]);
-    const [systemLogs, setSystemLogs] = useState<string[]>([
-        '[INIT] VAULT_KERNEL_MOUNTED: /dev/nvme0n1p1',
-        '[AUTH] CLEARANCE_LEVEL_5: VERIFIED',
+
+    // Attacking Controls State
+    const [targetHost, setTargetHost] = useState('192.168.10.42');
+    const [selectedVector, setSelectedVector] = useState(ATTACK_VECTORS[0]);
+    const [attackRunning, setAttackRunning] = useState(false);
+    const [attackProgress, setAttackProgress] = useState(0);
+    const [attackLogs, setAttackLogs] = useState<string[]>([
+        '[C2] PHANTOM_ARSENAL READY // SELECT_VECTOR & TARGET',
     ]);
-    const [cpuUsage, setCpuUsage] = useState(42);
-    const [ramUsage, setRamUsage] = useState(61);
-    const [networkSpeed, setNetworkSpeed] = useState(740);
-    const [packets, setPackets] = useState(64210);
-    const [latency, setLatency] = useState(14);
+    const [toggles, setToggles] = useState({
+        torProxy: true,
+        macSpoof: true,
+        stealthMode: true,
+        autoExfil: false,
+        dnsCrypt: true,
+        killSwitch: false,
+    });
+
+    // Live Telemetry State
+    const [zuluTime, setZuluTime] = useState('00:00:00 UTC');
+    const [cpuUsage, setCpuUsage] = useState(44);
+    const [ramUsage, setRamUsage] = useState(63);
+    const [networkSpeed, setNetworkSpeed] = useState(820);
+    const [packets, setPackets] = useState(84920);
+    const [latency, setLatency] = useState(11);
     const [localIpOctet, setLocalIpOctet] = useState(108);
+    const [systemLogs, setSystemLogs] = useState<string[]>([
+        '[INIT] C2_KERNEL_MOUNTED: /dev/nvme0n1p1',
+        '[AUTH] CLEARANCE_LEVEL_5: ROOT_VERIFIED',
+    ]);
+    const [hexOffset, setHexOffset] = useState(0);
     const [networkBars, setNetworkBars] = useState<number[][]>(() =>
         Array.from({ length: 5 }, (_, r) =>
             Array.from({ length: 24 }, (_, c) => 30 + ((r * 17 + c * 23) % 70))
@@ -72,20 +117,19 @@ export default function VaultDashboard() {
     // Interactive Hacker CLI State
     const [cliInput, setCliInput] = useState('');
     const [cliHistory, setCliHistory] = useState<string[]>([
-        'ESSA_OS v5.4.0 [TTY1] :: TYPE "help" FOR COMMANDS',
+        'PHANTOM_C2 v9.2 [TTY1] :: TYPE "help" OR "attack" TO EXECUTE',
     ]);
     const cliEndRef = useRef<HTMLDivElement>(null);
+    const attackLogEndRef = useRef<HTMLDivElement>(null);
 
     // Boot Sequence Effect
     useEffect(() => {
         const sequence = [
-            'INITIALIZING_KERNEL v5.4.0-sec...',
-            'BYPASSING_FIREWALL_V4... [OK]',
-            'HANDSHAKE: AES-256-GCM [ESTABLISHED]',
-            'DECRYPTING_VAULT_NODE_0x05...',
-            'MOUNTING_DRIVES: /IDENTITY /MATRIC /FSC /ADCS... [DONE]',
-            'ACCESS_GRANTED_LEVEL_5',
-            'WELCOME_ROOT_OPERATOR',
+            'INITIALIZING_PHANTOM_C2_KERNEL v9.2...',
+            'ROUTING_TRAFFIC: TOR -> SOCKS5 -> NODE_0x05 [OK]',
+            'LOADING_RED_TEAM_MODULES: SYN_FLOOD, SQLi, 0DAY_RCE [OK]',
+            'MOUNTING_ENCRYPTED_VAULT: AES-256-GCM [ESTABLISHED]',
+            'ACCESS_GRANTED_LEVEL_5 // OPERATOR_ONLINE',
         ];
 
         let delay = 0;
@@ -94,65 +138,123 @@ export default function VaultDashboard() {
             const t = setTimeout(() => {
                 setBootLines((prev) => [...prev, line]);
                 if (i === sequence.length - 1) {
-                    const doneTimer = setTimeout(() => setBooting(false), 550);
+                    const doneTimer = setTimeout(() => setBooting(false), 450);
                     timers.push(doneTimer);
                 }
             }, delay);
             timers.push(t);
-            delay += 160 + (i * 30);
+            delay += 150 + i * 25;
         });
 
         return () => timers.forEach(clearTimeout);
     }, []);
 
-    // Live System Logs
+    // Live Zulu Clock & Telemetry
     useEffect(() => {
         if (booting) return;
 
+        const updateClock = () => {
+            setZuluTime(new Date().toISOString().substring(11, 19) + ' UTC');
+        };
+        updateClock();
+
+        const clockInt = setInterval(updateClock, 1000);
+        const telemetryInt = setInterval(() => {
+            setCpuUsage(attackRunning ? Math.floor(Math.random() * 22 + 72) : Math.floor(Math.random() * 30 + 34));
+            setRamUsage(Math.floor(Math.random() * 22 + 54));
+            setNetworkSpeed(attackRunning ? Math.floor(Math.random() * 900 + 2400) : Math.floor(Math.random() * 450 + 520));
+            setPackets((p) => p + Math.floor(Math.random() * (attackRunning ? 4500 : 140) + 30));
+            setLatency(Math.floor(Math.random() * 12 + 8));
+            setLocalIpOctet(Math.floor(Math.random() * 200 + 20));
+            setHexOffset((o) => (o + 1) % HEX_MEMORY_LINES.length);
+            setNetworkBars(
+                Array.from({ length: 5 }, () =>
+                    Array.from({ length: 24 }, () =>
+                        Math.floor(Math.random() * (attackRunning ? 95 : 75) + (attackRunning ? 25 : 15))
+                    )
+                )
+            );
+        }, 1400);
+
         const logMessages = [
-            '[AUTH] Session token validated: ROOT_ADMIN',
-            '[NET] Encrypted packet RX: 10.0.4.21:443',
-            '[SYS] Memory page locked: 2048MB AES',
-            '[SEC] Intrusion detection: 0 threats',
-            '[DB] Indexed vault_entries: 12 records',
-            '[NET] Uplink throughput: 10Gbps',
-            '[SYS] Core temp nominal: 41°C',
-            '[AUTH] Zero-trust heartbeat: OK',
+            '[NET] Intercepted TLS handshake: 185.220.101.4:443',
+            '[SEC] MAC address rotated -> 00:1A:2B:3C:4D:5E',
+            '[C2] Beacon heartbeat received from NODE_0x05',
+            '[WAF] Signature evasion hash updated: 0x9F4A',
+            '[SYS] Memory buffer sanitized // 0 leaks',
+            '[TOR] Circuit rebuilt via 3 encrypted relays',
+        ];
+        const logInt = setInterval(() => {
+            const msg = logMessages[Math.floor(Math.random() * logMessages.length)];
+            const ts = new Date().toLocaleTimeString();
+            setSystemLogs((prev) => [...prev.slice(-5), `[${ts}] ${msg}`]);
+        }, 2500);
+
+        return () => {
+            clearInterval(clockInt);
+            clearInterval(telemetryInt);
+            clearInterval(logInt);
+        };
+    }, [booting, attackRunning]);
+
+    // Attack Execution Loop
+    useEffect(() => {
+        if (!attackRunning) return;
+
+        const payloadSteps = [
+            `[INIT] Locking target ${targetHost}:${selectedVector.port} via ${selectedVector.id}`,
+            `[PROXY] Spoofing origin -> ${toggles.torProxy ? 'TOR_EXIT_185.220.x.x' : 'DIRECT_NODE'}`,
+            `[PAYLOAD] Injecting shellcode 0x90 0x90 0xEB 0x1F...`,
+            `[BYPASS] Probing firewall ruleset // WAF evasion active`,
+            `[FLOOD] Dispatching ${selectedVector.rate} burst packets...`,
+            `[EXEC] Port ${selectedVector.port} buffer overflow detected!`,
+            `[SHELL] Remote handle acquired -> uid=0(root) gid=0(root)`,
+            `[DONE] Target ${targetHost} compromised // Exfil channel ready`,
         ];
 
         const interval = setInterval(() => {
-            const randomLog = logMessages[Math.floor(Math.random() * logMessages.length)];
-            const timestamp = new Date().toLocaleTimeString();
-            setSystemLogs((prev) => [...prev.slice(-5), `[${timestamp}] ${randomLog}`]);
-        }, 2600);
+            setAttackProgress((prev) => {
+                const next = prev + 14;
+                const stepIdx = Math.min(Math.floor((next / 100) * payloadSteps.length), payloadSteps.length - 1);
+                setAttackLogs((logs) => {
+                    const line = payloadSteps[stepIdx];
+                    if (logs[logs.length - 1] === line) return logs;
+                    return [...logs.slice(-7), line];
+                });
+
+                if (next >= 100) {
+                    setAttackRunning(false);
+                    return 100;
+                }
+                return next;
+            });
+        }, 550);
 
         return () => clearInterval(interval);
-    }, [booting]);
-
-    // Live Telemetry Stats Animation (Hydration-safe)
-    useEffect(() => {
-        if (booting) return;
-
-        const interval = setInterval(() => {
-            setCpuUsage(Math.floor(Math.random() * 35) + 32);
-            setRamUsage(Math.floor(Math.random() * 25) + 52);
-            setNetworkSpeed(Math.floor(Math.random() * 480) + 510);
-            setPackets((p) => p + Math.floor(Math.random() * 120 + 25));
-            setLatency(Math.floor(Math.random() * 14 + 9));
-            setLocalIpOctet(Math.floor(Math.random() * 200 + 20));
-            setNetworkBars(
-                Array.from({ length: 5 }, () =>
-                    Array.from({ length: 24 }, () => Math.floor(Math.random() * 85 + 15))
-                )
-            );
-        }, 2000);
-
-        return () => clearInterval(interval);
-    }, [booting]);
+    }, [attackRunning, targetHost, selectedVector, toggles.torProxy]);
 
     useEffect(() => {
         cliEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [cliHistory]);
+
+    useEffect(() => {
+        attackLogEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, [attackLogs]);
+
+    const handleLaunchAttack = () => {
+        if (attackRunning) {
+            setAttackRunning(false);
+            setAttackLogs((prev) => [...prev.slice(-7), `[ABORT] Operator killed ${selectedVector.id} payload!`]);
+            return;
+        }
+        setAttackProgress(4);
+        setAttackLogs([`[ARMED] Launching ${selectedVector.id} -> ${targetHost}:${selectedVector.port}...`]);
+        setAttackRunning(true);
+    };
+
+    const toggleSetting = (key: keyof typeof toggles) => {
+        setToggles((prev) => ({ ...prev, [key]: !prev[key] }));
+    };
 
     const handleLogout = async () => {
         await fetch('/api/vault/auth', { method: 'DELETE' });
@@ -168,67 +270,63 @@ export default function VaultDashboard() {
         const arg = parts.slice(1).join(' ');
 
         const appendLines = (lines: string[]) => {
-            setCliHistory((prev) => [...prev.slice(-18), `$ ${trimmed}`, ...lines]);
+            setCliHistory((prev) => [...prev.slice(-16), `$ ${trimmed}`, ...lines]);
         };
 
         if (cmd === 'clear' || cmd === 'cls') {
             setCliHistory(['[TTY1] BUFFER_CLEARED']);
             return;
         }
-
         if (cmd === 'help') {
             appendLines([
-                'AVAILABLE_COMMANDS:',
-                '  ls              -> list files in active drive',
-                '  open <id|name>  -> decrypt & preview entry (e.g. open 1)',
-                '  filter <drive>  -> switch drive (all, identity, matric, fsc, adcs, other)',
-                '  scan            -> run network & firewall diagnostic',
-                '  status          -> print node & encryption status',
-                '  clear           -> clear terminal buffer',
-                '  exit            -> terminate root session',
+                'PHANTOM_C2 COMMANDS:',
+                '  attack          -> launch active exploit payload',
+                '  ls              -> list encrypted vault entries',
+                '  open <id|name>  -> decrypt & view entry (e.g. open 1)',
+                '  filter <drive>  -> switch mounted drive',
+                '  scan            -> run subnet & port reconnaissance',
+                '  status          -> print C2 telemetry & proxy chain',
+                '  clear / exit    -> clear shell or terminate session',
             ]);
             return;
         }
-
+        if (cmd === 'attack' || cmd === 'exploit') {
+            handleLaunchAttack();
+            appendLines([`[C2] Triggered ${selectedVector.id} against ${targetHost}`]);
+            return;
+        }
         if (cmd === 'ls' || cmd === 'dir') {
-            const list = filteredFiles.map(
-                (f) => `  [0x${f.id.padStart(4, '0')}] ${f.name.toUpperCase()} (${f.size})`
-            );
+            const list = filteredFiles.map((f) => `  [0x${f.id.padStart(4, '0')}] ${f.name.toUpperCase()} (${f.size})`);
             appendLines(list.length ? list : ['  (0 entries in current filter)']);
             return;
         }
-
         if (cmd === 'status' || cmd === 'whoami') {
             appendLines([
-                `USER: root_admin | CLEARANCE: LEVEL_5`,
-                `NODE: 192.168.1.${localIpOctet}:8443 | CIPHER: AES-256-GCM`,
+                `OPERATOR: root_admin | CLEARANCE: LEVEL_5`,
+                `TARGET: ${targetHost}:${selectedVector.port} | VECTOR: ${selectedVector.id}`,
                 `CPU: ${cpuUsage}% | RAM: ${ramUsage}% | UPLINK: ${networkSpeed}Mbps`,
             ]);
             return;
         }
-
         if (cmd === 'scan') {
             appendLines([
-                '[SCAN] Probing local subnet 192.168.1.0/24...',
-                '[SCAN] Port 443/HTTPS2: OPEN (ENCRYPTED)',
-                '[SCAN] Firewall ruleset: STRICT_DROP // 0 INTRUSIONS',
+                `[NMAP] Scanning ${targetHost}/24...`,
+                `  22/tcp   OPEN  ssh     OpenSSH 9.3`,
+                `  443/tcp  OPEN  https   TLSv1.3 AES-256-GCM`,
+                `  3306/tcp FILTERED mysql`,
             ]);
             return;
         }
-
         if (cmd === 'filter' || cmd === 'cd') {
-            const matched = categories.find(
-                (c) => c.toLowerCase() === arg.toLowerCase().replace('/', '')
-            );
+            const matched = categories.find((c) => c.toLowerCase() === arg.toLowerCase().replace('/', ''));
             if (matched) {
                 setActiveCategory(matched);
-                appendLines([`[MOUNT] Switched active drive -> /${matched.toUpperCase()}`]);
+                appendLines([`[MOUNT] Active drive -> /${matched.toUpperCase()}`]);
             } else {
                 appendLines([`[ERR] Unknown drive "${arg}". Try: ${categories.join(', ')}`]);
             }
             return;
         }
-
         if (cmd === 'open' || cmd === 'exec') {
             if (!arg) {
                 appendLines(['[ERR] Usage: open <id|name>']);
@@ -242,20 +340,18 @@ export default function VaultDashboard() {
             );
             if (target) {
                 setPreviewFile(target);
-                appendLines([`[EXEC] Mounting decrypted view: ${target.name.toUpperCase()}`]);
+                appendLines([`[EXEC] Decrypted view mounted: ${target.name.toUpperCase()}`]);
             } else {
                 appendLines([`[ERR] Entry "${arg}" not found.`]);
             }
             return;
         }
-
         if (cmd === 'exit' || cmd === 'logout') {
-            appendLines(['[SYS] Terminating root session...']);
+            appendLines(['[SYS] Terminating C2 session...']);
             handleLogout();
             return;
         }
-
-        appendLines([`[ERR] Command not found: "${cmd}". Type "help".`]);
+        appendLines([`[ERR] Unknown command "${cmd}". Type "help".`]);
     };
 
     const handleCliSubmit = (e: React.FormEvent) => {
@@ -280,148 +376,37 @@ export default function VaultDashboard() {
 
             if (fileName === 'cnic_front.jpg') {
                 downloadFileName = 'CNIC_Front_Data.txt';
-                content = `CNIC FRONT SIDE DATA
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-NAME: ${personalData.identity.cnic.fullName}
-FATHER NAME: ${personalData.identity.cnic.fatherName}
-CNIC NUMBER: ${personalData.identity.cnic.cnicNumber}
-DATE OF BIRTH: ${personalData.identity.cnic.dateOfBirth}
-DATE OF ISSUE: ${personalData.identity.cnic.dateOfIssue}
-EXPIRY DATE: ${personalData.identity.cnic.expiryDate}`;
+                content = `CNIC FRONT SIDE DATA\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nNAME: ${personalData.identity.cnic.fullName}\nFATHER NAME: ${personalData.identity.cnic.fatherName}\nCNIC NUMBER: ${personalData.identity.cnic.cnicNumber}\nDATE OF BIRTH: ${personalData.identity.cnic.dateOfBirth}\nDATE OF ISSUE: ${personalData.identity.cnic.dateOfIssue}\nEXPIRY DATE: ${personalData.identity.cnic.expiryDate}`;
             } else if (fileName === 'cnic_back.jpg') {
                 downloadFileName = 'CNIC_Back_Data.txt';
-                content = `CNIC BACK SIDE DATA
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-ADDRESS:
-${personalData.identity.cnic.address}`;
+                content = `CNIC BACK SIDE DATA\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nADDRESS:\n${personalData.identity.cnic.address}`;
             } else if (fileName === 'domicile.jpg') {
                 downloadFileName = 'Domicile_Certificate.txt';
-                content = `DOMICILE CERTIFICATE
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-NAME: ${personalData.identity.domicile.name}
-FATHER NAME: ${personalData.identity.domicile.fatherName}
-DISTRICT: ${personalData.identity.domicile.district}
-DATE OF ISSUE: ${personalData.identity.domicile.dateOfIssue}`;
+                content = `DOMICILE CERTIFICATE\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nNAME: ${personalData.identity.domicile.name}\nFATHER NAME: ${personalData.identity.domicile.fatherName}\nDISTRICT: ${personalData.identity.domicile.district}\nDATE OF ISSUE: ${personalData.identity.domicile.dateOfIssue}`;
             } else if (fileName === 'matric_marksheet.jpg') {
                 downloadFileName = 'Matric_Marksheet.txt';
                 const subjects = personalData.education.matricMarksheet.subjects
                     .map(s => `${s.name.padEnd(25)} ${s.totalMarks}  ${s.obtainedMarks}  ${s.grade}`)
                     .join('\n');
-                content = `SECONDARY SCHOOL CERTIFICATE - MARKSHEET
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-STUDENT NAME: ${personalData.education.matricMarksheet.studentName}
-FATHER NAME: ${personalData.education.matricMarksheet.fatherName}
-ROLL NUMBER: ${personalData.education.matricMarksheet.rollNumber}
-BOARD: ${personalData.education.matricMarksheet.board}
-YEAR: ${personalData.education.matricMarksheet.year}
-
-SUBJECT WISE MARKS:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-${'Subject'.padEnd(25)} Max  Obt  Grade
-${subjects}
-
-TOTAL MARKS: ${personalData.education.matricMarksheet.totalMarks}
-PERCENTAGE: ${personalData.education.matricMarksheet.percentage}
-GRADE: ${personalData.education.matricMarksheet.grade}`;
+                content = `SECONDARY SCHOOL CERTIFICATE - MARKSHEET\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nSTUDENT NAME: ${personalData.education.matricMarksheet.studentName}\nFATHER NAME: ${personalData.education.matricMarksheet.fatherName}\nROLL NUMBER: ${personalData.education.matricMarksheet.rollNumber}\nBOARD: ${personalData.education.matricMarksheet.board}\nYEAR: ${personalData.education.matricMarksheet.year}\n\nSUBJECT WISE MARKS:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n${'Subject'.padEnd(25)} Max  Obt  Grade\n${subjects}\n\nTOTAL MARKS: ${personalData.education.matricMarksheet.totalMarks}\nPERCENTAGE: ${personalData.education.matricMarksheet.percentage}\nGRADE: ${personalData.education.matricMarksheet.grade}`;
             } else if (fileName === 'matric_degree.jpg') {
                 downloadFileName = 'Matric_Degree.txt';
-                content = `DEGREE CERTIFICATE
-SECONDARY SCHOOL CERTIFICATE
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-This is to certify that:
-${personalData.education.matricDegree.studentName}
-
-Son/Daughter of: ${personalData.education.matricDegree.fatherName}
-
-Has passed the ${personalData.education.matricDegree.examination}
-
-ROLL NUMBER: ${personalData.education.matricDegree.rollNumber}
-YEAR: ${personalData.education.matricDegree.year}
-
-GRADE OBTAINED: ${personalData.education.matricDegree.grade}
-
-${personalData.education.matricDegree.board}
-Issued: ${personalData.education.matricDegree.dateOfIssue}`;
+                content = `DEGREE CERTIFICATE\nSECONDARY SCHOOL CERTIFICATE\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nThis is to certify that:\n${personalData.education.matricDegree.studentName}\n\nSon/Daughter of: ${personalData.education.matricDegree.fatherName}\n\nHas passed the ${personalData.education.matricDegree.examination}\n\nROLL NUMBER: ${personalData.education.matricDegree.rollNumber}\nYEAR: ${personalData.education.matricDegree.year}\n\nGRADE OBTAINED: ${personalData.education.matricDegree.grade}\n\n${personalData.education.matricDegree.board}\nIssued: ${personalData.education.matricDegree.dateOfIssue}`;
             } else if (fileName === 'fsc_marksheet.jpg') {
                 downloadFileName = 'FSc_Marksheet.txt';
                 const subjects = personalData.education.fscMarksheet.subjects
                     .map(s => `${s.name.padEnd(25)} ${s.totalMarks}  ${s.obtainedMarks}  ${s.grade}`)
                     .join('\n');
-                content = `HIGHER SECONDARY SCHOOL CERTIFICATE - MARKSHEET
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-STUDENT NAME: ${personalData.education.fscMarksheet.studentName}
-FATHER NAME: ${personalData.education.fscMarksheet.fatherName}
-ROLL NUMBER: ${personalData.education.fscMarksheet.rollNumber}
-BOARD: ${personalData.education.fscMarksheet.board}
-GROUP: ${personalData.education.fscMarksheet.group}
-YEAR: ${personalData.education.fscMarksheet.year}
-
-SUBJECT WISE MARKS:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-${'Subject'.padEnd(25)} Max  Obt  Grade
-${subjects}
-
-TOTAL MARKS: ${personalData.education.fscMarksheet.totalMarks}
-PERCENTAGE: ${personalData.education.fscMarksheet.percentage}
-GRADE: ${personalData.education.fscMarksheet.grade}`;
+                content = `HIGHER SECONDARY SCHOOL CERTIFICATE - MARKSHEET\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nSTUDENT NAME: ${personalData.education.fscMarksheet.studentName}\nFATHER NAME: ${personalData.education.fscMarksheet.fatherName}\nROLL NUMBER: ${personalData.education.fscMarksheet.rollNumber}\nBOARD: ${personalData.education.fscMarksheet.board}\nGROUP: ${personalData.education.fscMarksheet.group}\nYEAR: ${personalData.education.fscMarksheet.year}\n\nSUBJECT WISE MARKS:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n${'Subject'.padEnd(25)} Max  Obt  Grade\n${subjects}\n\nTOTAL MARKS: ${personalData.education.fscMarksheet.totalMarks}\nPERCENTAGE: ${personalData.education.fscMarksheet.percentage}\nGRADE: ${personalData.education.fscMarksheet.grade}`;
             } else if (fileName === 'fsc_degree.jpg') {
                 downloadFileName = 'FSc_Degree.txt';
-                content = `DEGREE CERTIFICATE
-HIGHER SECONDARY SCHOOL CERTIFICATE
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-This is to certify that:
-${personalData.education.fscDegree.studentName}
-
-Son/Daughter of: ${personalData.education.fscDegree.fatherName}
-
-Has passed the ${personalData.education.fscDegree.examination}
-Group: ${personalData.education.fscDegree.group}
-
-ROLL NUMBER: ${personalData.education.fscDegree.rollNumber}
-YEAR: ${personalData.education.fscDegree.year}
-
-GRADE OBTAINED: ${personalData.education.fscDegree.grade}
-
-${personalData.education.fscDegree.board}
-Issued: ${personalData.education.fscDegree.dateOfIssue}`;
+                content = `DEGREE CERTIFICATE\nHIGHER SECONDARY SCHOOL CERTIFICATE\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nThis is to certify that:\n${personalData.education.fscDegree.studentName}\n\nSon/Daughter of: ${personalData.education.fscDegree.fatherName}\n\nHas passed the ${personalData.education.fscDegree.examination}\nGroup: ${personalData.education.fscDegree.group}\n\nROLL NUMBER: ${personalData.education.fscDegree.rollNumber}\nYEAR: ${personalData.education.fscDegree.year}\n\nGRADE OBTAINED: ${personalData.education.fscDegree.grade}\n\n${personalData.education.fscDegree.board}\nIssued: ${personalData.education.fscDegree.dateOfIssue}`;
             } else if (fileName === 'adcs_degree.jpg') {
                 downloadFileName = 'ADCS_Degree.txt';
-                content = `ASSOCIATE DEGREE CERTIFICATE
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-NAME: ${personalData.education.adcs.studentName}
-REGISTRATION NUMBER: ${personalData.education.adcs.registrationNumber}
-PROGRAM: ${personalData.education.adcs.program}
-INSTITUTION: ${personalData.education.adcs.institution}
-SESSION: ${personalData.education.adcs.session}
-MAJOR: ${personalData.education.adcs.major}
-
-CGPA: ${personalData.education.adcs.cgpa}
-YEAR: ${personalData.education.adcs.year}`;
+                content = `ASSOCIATE DEGREE CERTIFICATE\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nNAME: ${personalData.education.adcs.studentName}\nREGISTRATION NUMBER: ${personalData.education.adcs.registrationNumber}\nPROGRAM: ${personalData.education.adcs.program}\nINSTITUTION: ${personalData.education.adcs.institution}\nSESSION: ${personalData.education.adcs.session}\nMAJOR: ${personalData.education.adcs.major}\n\nCGPA: ${personalData.education.adcs.cgpa}\nYEAR: ${personalData.education.adcs.year}`;
             } else if (fileName === 'APScharacterCertificate.jpg') {
                 downloadFileName = 'Character_Certificate.txt';
-                content = `CHARACTER CERTIFICATE
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-NAME: ${personalData.education.apsCharacter.studentName}
-FATHER NAME: ${personalData.education.apsCharacter.fatherName}
-SCHOOL: ${personalData.education.apsCharacter.school}
-LOCATION: ${personalData.education.apsCharacter.location}
-
-PERIOD OF STUDY: ${personalData.education.apsCharacter.period}
-
-CONDUCT: ${personalData.education.apsCharacter.conduct}
-CHARACTER: ${personalData.education.apsCharacter.character}
-
-PRINCIPAL: ${personalData.education.apsCharacter.principalName}
-DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
+                content = `CHARACTER CERTIFICATE\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nNAME: ${personalData.education.apsCharacter.studentName}\nFATHER NAME: ${personalData.education.apsCharacter.fatherName}\nSCHOOL: ${personalData.education.apsCharacter.school}\nLOCATION: ${personalData.education.apsCharacter.location}\n\nPERIOD OF STUDY: ${personalData.education.apsCharacter.period}\n\nCONDUCT: ${personalData.education.apsCharacter.conduct}\nCHARACTER: ${personalData.education.apsCharacter.character}\n\nPRINCIPAL: ${personalData.education.apsCharacter.principalName}\nDATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
             } else {
                 downloadFileName = fileName.replace(/\.[^/.]+$/, '.txt');
                 content = `Document: ${fileName}\nNo data available for export.`;
@@ -438,11 +423,7 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
         }
     };
 
-    const handlePreview = (file: PrivateFile) => {
-        setPreviewFile(file);
-    };
-
-    const filteredFiles = vaultDocuments.filter(f => {
+    const filteredFiles = vaultDocuments.filter((f) => {
         const matchesCategory = activeCategory === 'All' || f.category === activeCategory;
         const matchesSearch = f.name.toLowerCase().includes(searchQuery.toLowerCase());
         return matchesCategory && matchesSearch;
@@ -451,11 +432,6 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
     if (booting) {
         return (
             <div className="vault-root min-h-screen bg-black text-[#00ff41] pt-20 md:pt-28 px-4 sm:px-8 pb-20 flex flex-col justify-end">
-                <style jsx global>{`
-                    .vault-root, .vault-root * {
-                        font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace !important;
-                    }
-                `}</style>
                 <div className="fixed inset-0 pointer-events-none z-[1000] opacity-[0.06] bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_2px,3px_100%]"></div>
                 {bootLines.map((line, i) => (
                     <motion.div
@@ -464,7 +440,7 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                         animate={{ opacity: 1, x: 0 }}
                         className="text-xs sm:text-sm md:text-base font-bold tracking-wider mb-1.5"
                     >
-                        <span className="opacity-50 mr-2">[SYS]</span>
+                        <span className="opacity-50 mr-2">[C2]</span>
                         {`> ${line}`}
                     </motion.div>
                 ))}
@@ -478,13 +454,7 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
     }
 
     return (
-        <div className="vault-root min-h-screen bg-[#020503] text-[#00ff41] pt-16 md:pt-24 pb-24 lg:pb-10 selection:bg-[#00ff41] selection:text-black overflow-x-hidden relative">
-            <style jsx global>{`
-                .vault-root, .vault-root * {
-                    font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace !important;
-                }
-            `}</style>
-
+        <div className="vault-root min-h-screen bg-[#020403] text-[#00ff41] pt-16 md:pt-24 pb-24 lg:pb-10 selection:bg-[#00ff41] selection:text-black overflow-x-hidden relative">
             {/* CRT Scanline Overlay */}
             <div className="fixed inset-0 pointer-events-none z-[1000] opacity-[0.04] bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_2px,3px_100%]"></div>
 
@@ -494,92 +464,347 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                 style={{
                     backgroundImage:
                         'linear-gradient(to right, rgba(0, 255, 65, 0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(0, 255, 65, 0.08) 1px, transparent 1px)',
-                    backgroundSize: '36px 36px',
+                    backgroundSize: '32px 32px',
                 }}
             />
 
-            {/* Vault Command Bar (Positioned cleanly below Fixed Navbar) */}
-            <header className="border-y border-[#00ff41]/30 bg-black/90 sticky top-16 md:top-24 z-30 backdrop-blur-md">
-                <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
+            {/* C2 Command Bar (In normal flow below fixed Navbar so it NEVER overlaps cards) */}
+            <header className="border-y border-[#00ff41]/30 bg-black/95 relative z-20">
+                <div className="max-w-[1440px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                        <Terminal size={18} className="text-[#00ff41] animate-pulse shrink-0" />
-                        <span className="text-xs sm:text-base font-black tracking-[0.15em] uppercase truncate">
-                            ROOT@VAULT_0x05:~#
+                        <Skull size={18} className={attackRunning ? 'text-red-500 animate-pulse shrink-0' : 'text-[#00ff41] shrink-0'} />
+                        <span className="text-xs sm:text-sm font-black tracking-[0.15em] uppercase truncate">
+                            PHANTOM_C2 // RED-TEAM OPS v9.2
                         </span>
-                        <span className="hidden md:inline-block px-2 py-0.5 text-[10px] bg-[#00ff41]/10 border border-[#00ff41]/30 text-[#00ff41]">
-                            LVL_5_CLEARANCE
+                        <span className={`hidden sm:inline-block px-2 py-0.5 text-[9px] font-bold border ${
+                            attackRunning
+                                ? 'bg-red-500/20 border-red-500 text-red-400 animate-pulse'
+                                : 'bg-[#00ff41]/10 border-[#00ff41]/35 text-[#00ff41]'
+                        }`}>
+                            {attackRunning ? 'ACTIVE_EXPLOIT' : 'STEALTH_ARMED'}
                         </span>
                     </div>
-                    <button
-                        onClick={handleLogout}
-                        className="flex items-center gap-1.5 px-3 py-1.5 border border-red-500/60 text-red-400 hover:bg-red-500 hover:text-black transition-all text-[10px] sm:text-xs font-black tracking-widest uppercase shrink-0 cursor-pointer"
-                    >
-                        <LogOut size={13} />
-                        <span>[TERMINATE]</span>
-                    </button>
+
+                    <div className="flex items-center gap-3 text-[10px] sm:text-xs">
+                        <span className="hidden md:inline-flex items-center gap-1.5 text-cyan-400">
+                            <Radio size={12} className="animate-pulse" />
+                            {zuluTime}
+                        </span>
+                        <button
+                            onClick={handleLogout}
+                            className="flex items-center gap-1.5 px-3 py-1.5 border border-red-500/70 text-red-400 hover:bg-red-500 hover:text-black transition-all text-[10px] sm:text-xs font-black tracking-widest uppercase cursor-pointer"
+                        >
+                            <LogOut size={13} />
+                            <span>[KILL_SESSION]</span>
+                        </button>
+                    </div>
                 </div>
             </header>
 
-            <main className="max-w-7xl mx-auto px-3 sm:px-6 py-5 relative z-10">
-                {/* Top Status Bar */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
-                    <div className="border border-[#00ff41]/35 bg-black/85 p-3 relative">
+            <main className="max-w-[1440px] mx-auto px-3 sm:px-6 py-4 relative z-10 space-y-4">
+                {/* Top C2 Telemetry Strip */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div className={`border p-3 bg-black/90 relative ${attackRunning ? 'border-red-500/60' : 'border-[#00ff41]/35'}`}>
                         <span className="absolute top-0 left-0 w-2 h-2 border-t border-l border-[#00ff41]" />
-                        <div className="flex items-center justify-between mb-1">
-                            <span className="text-[9px] opacity-60 tracking-widest">SYSTEM_STATUS</span>
-                            <div className="w-2 h-2 bg-[#00ff41] rounded-full animate-pulse"></div>
+                        <div className="flex items-center justify-between text-[9px] opacity-60 mb-1">
+                            <span>C2_UPLINK_STATUS</span>
+                            <span className={`w-2 h-2 rounded-full animate-pulse ${attackRunning ? 'bg-red-500' : 'bg-[#00ff41]'}`} />
                         </div>
-                        <div className="text-lg sm:text-xl font-black tracking-wider">ONLINE</div>
+                        <div className={`text-base sm:text-lg font-black ${attackRunning ? 'text-red-400' : 'text-[#00ff41]'}`}>
+                            {attackRunning ? 'ENGAGED // TX' : 'ONLINE // TOR'}
+                        </div>
                     </div>
-                    <div className="border border-[#00ff41]/35 bg-black/85 p-3 relative">
+
+                    <div className="border border-[#00ff41]/35 bg-black/90 p-3 relative">
                         <span className="absolute top-0 left-0 w-2 h-2 border-t border-l border-[#00ff41]" />
-                        <div className="text-[9px] opacity-60 mb-1 tracking-widest">ACTIVE_NODES</div>
-                        <div className="text-lg sm:text-xl font-black">{filteredFiles.length}/{vaultDocuments.length}</div>
+                        <div className="text-[9px] opacity-60 mb-1">TARGET_LOCK</div>
+                        <div className="text-base sm:text-lg font-black text-amber-400 truncate">
+                            {targetHost}:{selectedVector.port}
+                        </div>
                     </div>
-                    <div className="border border-[#00ff41]/35 bg-black/85 p-3 relative">
+
+                    <div className="border border-[#00ff41]/35 bg-black/90 p-3 relative">
                         <span className="absolute top-0 left-0 w-2 h-2 border-t border-l border-[#00ff41]" />
-                        <div className="text-[9px] opacity-60 mb-1 tracking-widest">CIPHER_SUITE</div>
-                        <div className="text-lg sm:text-xl font-black">AES-256</div>
+                        <div className="text-[9px] opacity-60 mb-1">VAULT_PAYLOADS</div>
+                        <div className="text-base sm:text-lg font-black">
+                            {filteredFiles.length}/{vaultDocuments.length} MOUNTED
+                        </div>
                     </div>
-                    <div className="border border-[#00ff41]/35 bg-black/85 p-3 relative">
+
+                    <div className="border border-[#00ff41]/35 bg-black/90 p-3 relative">
                         <span className="absolute top-0 left-0 w-2 h-2 border-t border-l border-[#00ff41]" />
-                        <div className="text-[9px] opacity-60 mb-1 tracking-widest">THREAT_LEVEL</div>
-                        <div className="text-lg sm:text-xl font-black text-[#00ff41]">0_DETECTED</div>
+                        <div className="text-[9px] opacity-60 mb-1">PACKETS_DISPATCHED</div>
+                        <div className="text-base sm:text-lg font-black text-cyan-400">
+                            {packets.toLocaleString()}
+                        </div>
                     </div>
                 </div>
 
+                {/* HEAVY HACKER ATTACKING CONTROLS + TOPOLOGY MAP */}
+                <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+                    {/* Red-Team Attacking Arsenal */}
+                    <section className={`xl:col-span-7 border bg-black/95 p-4 relative transition-colors ${
+                        attackRunning ? 'border-red-500/80 shadow-[0_0_30px_rgba(239,68,68,0.2)]' : 'border-red-500/35'
+                    }`}>
+                        <span className="absolute top-0 left-0 w-2.5 h-2.5 border-t-2 border-l-2 border-red-500" />
+                        <span className="absolute top-0 right-0 w-2.5 h-2.5 border-t-2 border-r-2 border-red-500" />
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-red-500/25">
+                            <div className="flex items-center gap-2 text-red-400 font-black text-xs tracking-widest uppercase">
+                                <Crosshair size={15} className={attackRunning ? 'animate-spin' : ''} />
+                                <span>OFFENSIVE_ATTACK_CONTROLS // EXPLOIT_SUITE</span>
+                            </div>
+                            <span className="text-[10px] text-red-400/80">
+                                RATE: {selectedVector.rate}
+                            </span>
+                        </div>
+
+                        {/* Target Input + Launch Button */}
+                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 mb-3">
+                            <div className="sm:col-span-7 flex items-center bg-black border border-red-500/40 px-2.5 py-2">
+                                <span className="text-[10px] text-red-400 mr-2 shrink-0">TARGET://</span>
+                                <input
+                                    type="text"
+                                    value={targetHost}
+                                    onChange={(e) => setTargetHost(e.target.value)}
+                                    className="w-full bg-transparent text-xs sm:text-sm text-white focus:outline-none"
+                                    placeholder="192.168.10.42"
+                                />
+                            </div>
+                            <button
+                                type="button"
+                                onClick={handleLaunchAttack}
+                                className={`sm:col-span-5 py-2 px-3 font-black text-xs tracking-widest uppercase flex items-center justify-center gap-2 transition-all cursor-pointer border ${
+                                    attackRunning
+                                        ? 'bg-amber-500 text-black border-amber-400 hover:bg-amber-400'
+                                        : 'bg-red-600 text-white border-red-400 hover:bg-red-500 shadow-[0_0_20px_rgba(239,68,68,0.4)]'
+                                }`}
+                            >
+                                {attackRunning ? (
+                                    <>
+                                        <ShieldAlert size={14} />
+                                        <span>[ ABORT_EXPLOIT ]</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Flame size={14} />
+                                        <span>[ LAUNCH_EXPLOIT ]</span>
+                                    </>
+                                )}
+                            </button>
+                        </div>
+
+                        {/* Attack Vector Selector */}
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3">
+                            {ATTACK_VECTORS.map((vec) => {
+                                const active = selectedVector.id === vec.id;
+                                return (
+                                    <button
+                                        key={vec.id}
+                                        type="button"
+                                        onClick={() => setSelectedVector(vec)}
+                                        className={`px-2.5 py-2 text-left border text-[10px] transition-all cursor-pointer ${
+                                            active
+                                                ? 'bg-red-500/20 border-red-400 text-red-300 font-bold shadow-[inset_3px_0_0_#ef4444]'
+                                                : 'bg-black/60 border-[#00ff41]/20 text-[#00ff41]/60 hover:border-red-500/40 hover:text-red-300'
+                                        }`}
+                                    >
+                                        <div className="truncate">{vec.label}</div>
+                                        <div className="text-[8px] opacity-60 mt-0.5">PORT:{vec.port} // {vec.rate}</div>
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {/* Exploit Progress Bar */}
+                        <div className="mb-3">
+                            <div className="flex justify-between text-[10px] mb-1">
+                                <span className={attackRunning ? 'text-red-400 animate-pulse' : 'text-[#00ff41]/70'}>
+                                    {attackRunning
+                                        ? `INJECTING ${selectedVector.id}...`
+                                        : attackProgress === 100
+                                            ? 'EXPLOIT_COMPLETE // SHELL_ACQUIRED'
+                                            : 'PAYLOAD_STANDBY'}
+                                </span>
+                                <span className="text-white font-bold">{attackProgress}%</span>
+                            </div>
+                            <div className="w-full h-2 bg-red-950/50 border border-red-500/30 overflow-hidden">
+                                <motion.div
+                                    className="h-full bg-gradient-to-r from-red-600 via-amber-500 to-[#00ff41]"
+                                    animate={{ width: `${attackProgress}%` }}
+                                    transition={{ duration: 0.25 }}
+                                />
+                            </div>
+                        </div>
+
+                        {/* Live Exploit Log Output + Tactical Toggles */}
+                        <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                            <div className="md:col-span-7 bg-black border border-red-500/25 p-2.5 h-28 overflow-y-auto text-[10px] space-y-1">
+                                {attackLogs.map((log, i) => (
+                                    <div
+                                        key={i}
+                                        className={
+                                            log.startsWith('[DONE]') || log.startsWith('[SHELL]')
+                                                ? 'text-[#00ff41] font-bold'
+                                                : log.startsWith('[ABORT]')
+                                                    ? 'text-amber-400'
+                                                    : 'text-red-400/90'
+                                        }
+                                    >
+                                        {log}
+                                    </div>
+                                ))}
+                                <div ref={attackLogEndRef} />
+                            </div>
+
+                            {/* 6 Tactical Countermeasure Switches */}
+                            <div className="md:col-span-5 grid grid-cols-2 gap-1.5 text-[9px]">
+                                {(
+                                    [
+                                        ['torProxy', 'TOR_CHAIN'],
+                                        ['macSpoof', 'MAC_SPOOF'],
+                                        ['stealthMode', 'STEALTH_X'],
+                                        ['autoExfil', 'AUTO_EXFIL'],
+                                        ['dnsCrypt', 'DNS_CRYPT'],
+                                        ['killSwitch', 'KILL_SW'],
+                                    ] as const
+                                ).map(([key, label]) => (
+                                    <button
+                                        key={key}
+                                        type="button"
+                                        onClick={() => toggleSetting(key)}
+                                        className={`px-2 py-1.5 border flex items-center justify-between transition-all cursor-pointer ${
+                                            toggles[key]
+                                                ? 'border-[#00ff41]/60 bg-[#00ff41]/10 text-[#00ff41]'
+                                                : 'border-white/10 bg-black text-gray-500 hover:border-red-500/40'
+                                        }`}
+                                    >
+                                        <span>{label}</span>
+                                        <span className="font-black">{toggles[key] ? 'ON' : 'OFF'}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Global Attack Topology & Hex Memory Dump */}
+                    <section className="xl:col-span-5 border border-[#00ff41]/30 bg-black/95 p-4 flex flex-col justify-between gap-3 relative">
+                        <span className="absolute top-0 left-0 w-2.5 h-2.5 border-t-2 border-l-2 border-[#00ff41]" />
+                        <span className="absolute top-0 right-0 w-2.5 h-2.5 border-t-2 border-r-2 border-[#00ff41]" />
+
+                        <div className="flex items-center justify-between border-b border-[#00ff41]/20 pb-2">
+                            <span className="text-xs font-black tracking-widest flex items-center gap-2">
+                                <Zap size={14} className="text-cyan-400" />
+                                ATTACK_TOPOLOGY // HEX_SNIFFER
+                            </span>
+                            <span className="text-[9px] text-cyan-400">
+                                {attackRunning ? 'PACKET_FLOOD_ACTIVE' : 'MONITORING_BUS'}
+                            </span>
+                        </div>
+
+                        {/* Interactive SVG Cyber Topology Map */}
+                        <div className="relative h-36 bg-[#030906] border border-[#00ff41]/20 overflow-hidden">
+                            <svg viewBox="0 0 400 140" className="w-full h-full">
+                                {/* Grid */}
+                                <path d="M0 35 H400 M0 70 H400 M0 105 H400 M80 0 V140 M160 0 V140 M240 0 V140 M320 0 V140" stroke="#00ff41" strokeOpacity="0.08" />
+
+                                {/* Attack Arcs */}
+                                <motion.path
+                                    d="M 55 70 Q 155 15 265 40"
+                                    fill="none"
+                                    stroke={attackRunning ? '#ef4444' : '#00ff41'}
+                                    strokeWidth="1.5"
+                                    strokeDasharray="5 4"
+                                    animate={{ strokeDashoffset: [0, -36] }}
+                                    transition={{ duration: attackRunning ? 0.6 : 2, repeat: Infinity, ease: 'linear' }}
+                                />
+                                <motion.path
+                                    d="M 55 70 Q 190 120 340 65"
+                                    fill="none"
+                                    stroke={attackRunning ? '#f59e0b' : '#06b6d4'}
+                                    strokeWidth="1.5"
+                                    strokeDasharray="5 4"
+                                    animate={{ strokeDashoffset: [0, -36] }}
+                                    transition={{ duration: attackRunning ? 0.5 : 2.2, repeat: Infinity, ease: 'linear' }}
+                                />
+                                <motion.path
+                                    d="M 55 70 Q 140 90 230 105"
+                                    fill="none"
+                                    stroke="#00ff41"
+                                    strokeWidth="1.2"
+                                    strokeDasharray="4 4"
+                                    animate={{ strokeDashoffset: [0, -28] }}
+                                    transition={{ duration: 1.8, repeat: Infinity, ease: 'linear' }}
+                                />
+
+                                {/* Origin Node */}
+                                <circle cx="55" cy="70" r="6" fill="#00ff41" />
+                                <circle cx="55" cy="70" r="12" fill="none" stroke="#00ff41" opacity="0.5" />
+                                <text x="20" y="96" fill="#00ff41" fontSize="8" fontWeight="bold">TOR_C2_ORIGIN</text>
+
+                                {/* Target Nodes */}
+                                <circle cx="265" cy="40" r="5" fill={attackRunning ? '#ef4444' : '#06b6d4'} />
+                                <text x="240" y="27" fill="#06b6d4" fontSize="8">WAF_GATEWAY</text>
+
+                                <circle cx="340" cy="65" r="6" fill={attackRunning ? '#ef4444' : '#f59e0b'} />
+                                <text x="295" y="88" fill="#f59e0b" fontSize="8">{targetHost}</text>
+
+                                <circle cx="230" cy="105" r="4.5" fill="#00ff41" />
+                                <text x="195" y="124" fill="#00ff41" fontSize="8">VAULT_NODE_05</text>
+                            </svg>
+                        </div>
+
+                        {/* Live Hex Memory Dump */}
+                        <div className="bg-black border border-[#00ff41]/25 p-2.5 text-[9px] sm:text-[10px] space-y-1 overflow-hidden">
+                            <div className="flex justify-between text-cyan-400/80 border-b border-[#00ff41]/15 pb-1 mb-1">
+                                <span>LIVE_MEMORY_HEX_DUMP</span>
+                                <span>OFFSET: 0x00{(hexOffset + 4) * 10}</span>
+                            </div>
+                            {[0, 1, 2, 3].map((i) => {
+                                const line = HEX_MEMORY_LINES[(hexOffset + i) % HEX_MEMORY_LINES.length];
+                                return (
+                                    <div key={i} className="text-[#00ff41]/80 truncate">
+                                        {line}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </section>
+                </div>
+
+                {/* LOWER WORKSPACE: DRIVES + INTERACTIVE SHELL & VAULT PAYLOADS + TELEMETRY */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                     {/* Left Sidebar */}
                     <aside className="lg:col-span-3 space-y-4">
                         {/* Search Node */}
                         <div className="relative group">
-                            <div className="absolute -inset-0.5 bg-[#00ff41] opacity-15 group-focus-within:opacity-45 blur-sm transition-all"></div>
                             <div className="relative flex items-center bg-black border border-[#00ff41]/60">
                                 <span className="pl-3 text-[#00ff41] opacity-70 text-xs">$</span>
                                 <input
                                     type="text"
-                                    placeholder="grep search_query..."
+                                    placeholder="grep vault_entry..."
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="w-full bg-transparent border-none py-2.5 px-2 text-xs sm:text-sm focus:ring-0 text-[#00ff41] placeholder:text-[#00ff41]/35 focus:outline-none"
+                                    className="w-full bg-transparent border-none py-2.5 px-2 text-xs focus:ring-0 text-[#00ff41] placeholder:text-[#00ff41]/35 focus:outline-none"
                                 />
                             </div>
                         </div>
 
                         {/* Mounted Drives */}
-                        <div className="border border-[#00ff41]/25 bg-black/85 p-3">
-                            <h3 className="text-[10px] font-black text-[#00ff41]/70 mb-3 border-b border-[#00ff41]/25 pb-1.5 tracking-widest">
+                        <div className="border border-[#00ff41]/25 bg-black/90 p-3">
+                            <h3 className="text-[10px] font-black text-[#00ff41]/70 mb-2.5 border-b border-[#00ff41]/25 pb-1.5 tracking-widest">
                                 [MOUNTED_DRIVES]
                             </h3>
                             <nav className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1">
-                                {categories.map(cat => (
+                                {categories.map((cat) => (
                                     <button
                                         key={cat}
                                         onClick={() => setActiveCategory(cat)}
-                                        className={`w-full flex items-center justify-between px-3 py-2 text-xs transition-all border-l-2 cursor-pointer ${activeCategory === cat
-                                            ? 'bg-[#00ff41]/15 text-[#00ff41] border-[#00ff41] font-bold shadow-[inset_4px_0_10px_rgba(0,255,65,0.12)]'
-                                            : 'text-[#00ff41]/50 border-transparent hover:bg-[#00ff41]/5 hover:text-[#00ff41]/85'
-                                            }`}
+                                        className={`w-full flex items-center justify-between px-3 py-2 text-xs transition-all border-l-2 cursor-pointer ${
+                                            activeCategory === cat
+                                                ? 'bg-[#00ff41]/15 text-[#00ff41] border-[#00ff41] font-bold'
+                                                : 'text-[#00ff41]/50 border-transparent hover:bg-[#00ff41]/5 hover:text-[#00ff41]/85'
+                                        }`}
                                     >
                                         <span>/{cat.toUpperCase()}</span>
                                         {activeCategory === cat && <span className="animate-pulse">_</span>}
@@ -590,35 +815,30 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
 
                         {/* Live System Logs */}
                         <div className="border border-[#00ff41]/30 bg-black/90 p-3">
-                            <div className="flex items-center gap-2 mb-2.5 border-b border-[#00ff41]/20 pb-2">
+                            <div className="flex items-center gap-2 mb-2 border-b border-[#00ff41]/20 pb-1.5">
                                 <Activity size={12} className="text-[#00ff41]" />
-                                <span className="text-[10px] font-black tracking-wider">LIVE_KERNEL_LOGS</span>
+                                <span className="text-[10px] font-black tracking-wider">KERNEL_INTERCEPT_LOGS</span>
                             </div>
-                            <div className="space-y-1 text-[10px] h-32 overflow-hidden">
+                            <div className="space-y-1 text-[9px] h-28 overflow-hidden">
                                 {systemLogs.map((log, i) => (
-                                    <motion.div
-                                        key={i}
-                                        initial={{ opacity: 0, x: -8 }}
-                                        animate={{ opacity: 1, x: 0 }}
-                                        className="text-[#00ff41]/75 truncate"
-                                    >
+                                    <div key={i} className="text-[#00ff41]/75 truncate">
                                         {log}
-                                    </motion.div>
+                                    </div>
                                 ))}
                             </div>
                         </div>
                     </aside>
 
-                    {/* Center Workspace: Interactive Hacker CLI + Vault Entries */}
+                    {/* Center Workspace: Interactive Root Shell + Vault Entries */}
                     <div className="lg:col-span-6 space-y-4">
-                        {/* Interactive Hacker Shell */}
-                        <div className="border border-[#00ff41]/45 bg-black/95 shadow-[0_0_25px_rgba(0,255,65,0.08)]">
+                        {/* Interactive Root Shell */}
+                        <div className="border border-[#00ff41]/45 bg-black/95">
                             <div className="flex items-center justify-between px-3 py-1.5 bg-[#00ff41]/10 border-b border-[#00ff41]/25 text-[10px]">
                                 <span className="font-bold tracking-wider flex items-center gap-1.5">
-                                    <Terminal size={12} /> INTERACTIVE_ROOT_SHELL
+                                    <Terminal size={12} /> ROOT_TERMINAL_SHELL
                                 </span>
-                                <div className="flex items-center gap-1.5">
-                                    {['help', 'ls', 'scan', 'clear'].map((cmd) => (
+                                <div className="flex items-center gap-1">
+                                    {['help', 'attack', 'ls', 'scan', 'clear'].map((cmd) => (
                                         <button
                                             key={cmd}
                                             type="button"
@@ -630,7 +850,7 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                                     ))}
                                 </div>
                             </div>
-                            <div className="p-3 h-32 overflow-y-auto text-[11px] space-y-1 bg-black/80">
+                            <div className="p-3 h-28 overflow-y-auto text-[11px] space-y-1 bg-black/80">
                                 {cliHistory.map((line, i) => (
                                     <div
                                         key={i}
@@ -652,13 +872,13 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                                 className="flex items-center border-t border-[#00ff41]/25 bg-black px-3 py-2"
                             >
                                 <span className="text-xs font-bold text-[#00ff41] mr-2 shrink-0">
-                                    root@vault:~$
+                                    root@c2:~$
                                 </span>
                                 <input
                                     type="text"
                                     value={cliInput}
                                     onChange={(e) => setCliInput(e.target.value)}
-                                    placeholder='type "help", "ls", "open 1", "scan"...'
+                                    placeholder='type "help", "attack", "open 1", "scan"...'
                                     className="w-full bg-transparent text-xs text-white placeholder:text-[#00ff41]/30 focus:outline-none"
                                 />
                             </form>
@@ -667,37 +887,36 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                         {/* Vault Entries Header */}
                         <div className="flex items-center justify-between border-b border-[#00ff41]/25 pb-2">
                             <h3 className="text-xs font-black text-[#00ff41] uppercase tracking-[0.2em] flex items-center gap-2">
-                                <Database size={14} />
-                                VAULT_ENTRIES: {filteredFiles.length}
+                                <Lock size={13} />
+                                ENCRYPTED_VAULT_FILES: {filteredFiles.length}
                             </h3>
                             <span className="text-[10px] text-[#00ff41]/60">
-                                DRIVE: /{activeCategory.toUpperCase()}
+                                /{activeCategory.toUpperCase()}
                             </span>
                         </div>
 
                         {/* Vault Entries List */}
-                        <div className="grid grid-cols-1 gap-3">
+                        <div className="grid grid-cols-1 gap-2.5">
                             {filteredFiles.map((file, idx) => (
                                 <motion.div
-                                    initial={{ opacity: 0, x: -16 }}
+                                    initial={{ opacity: 0, x: -12 }}
                                     animate={{ opacity: 1, x: 0 }}
-                                    transition={{ delay: idx * 0.04 }}
+                                    transition={{ delay: idx * 0.03 }}
                                     key={file.id}
-                                    className="group relative p-3.5 sm:p-4 border border-[#00ff41]/25 bg-black/90 hover:bg-[#00ff41]/5 hover:border-[#00ff41] transition-all duration-200"
+                                    className="group relative p-3 border border-[#00ff41]/25 bg-black/90 hover:bg-[#00ff41]/5 hover:border-[#00ff41] transition-all"
                                 >
-                                    <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-                                        <div className="flex items-center gap-3.5 flex-1 min-w-0">
-                                            <div className="shrink-0 w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center border border-[#00ff41]/35 text-[#00ff41] group-hover:scale-105 transition-transform">
-                                                {file.type === 'pdf' ? <Database size={18} /> : <Eye size={18} />}
+                                    <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                                        <div className="flex items-center gap-3 flex-1 min-w-0">
+                                            <div className="shrink-0 w-9 h-9 flex items-center justify-center border border-[#00ff41]/35 text-[#00ff41]">
+                                                {file.type === 'pdf' ? <Database size={16} /> : <Eye size={16} />}
                                             </div>
-
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                                                     <span className="text-[9px] bg-[#00ff41] text-black px-1.5 font-bold">
                                                         0x{file.id.padStart(4, '0')}
                                                     </span>
                                                     <span className="text-[9px] text-[#00ff41]/55 uppercase">
-                                                        rwx-r-x // {file.category.toUpperCase()}
+                                                        {file.category}
                                                     </span>
                                                 </div>
                                                 <h4 className="text-xs sm:text-sm font-bold text-[#00ff41] truncate tracking-wider">
@@ -711,17 +930,17 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
 
                                         <div className="flex items-center gap-2 shrink-0 justify-end">
                                             <button
-                                                onClick={() => handlePreview(file)}
-                                                className="flex items-center gap-1.5 text-[10px] font-bold text-[#00ff41] hover:bg-[#00ff41] hover:text-black px-2.5 py-1.5 border border-[#00ff41]/70 transition-colors uppercase tracking-wider cursor-pointer"
+                                                onClick={() => setPreviewFile(file)}
+                                                className="flex items-center gap-1 text-[10px] font-bold text-[#00ff41] hover:bg-[#00ff41] hover:text-black px-2.5 py-1 border border-[#00ff41]/70 transition-colors uppercase cursor-pointer"
                                             >
-                                                <Eye size={12} />
+                                                <Eye size={11} />
                                                 <span>[ EXECUTE ]</span>
                                             </button>
                                             <button
                                                 onClick={() => handleDownload(file.fileName)}
-                                                className="flex items-center gap-1.5 text-[10px] font-bold text-[#00ff41] hover:bg-[#00ff41] hover:text-black px-2.5 py-1.5 border border-[#00ff41]/70 transition-colors uppercase tracking-wider cursor-pointer"
+                                                className="flex items-center gap-1 text-[10px] font-bold text-[#00ff41] hover:bg-[#00ff41] hover:text-black px-2.5 py-1 border border-[#00ff41]/70 transition-colors uppercase cursor-pointer"
                                             >
-                                                <Download size={12} />
+                                                <Download size={11} />
                                                 <span>[ EXTRACT ]</span>
                                             </button>
                                         </div>
@@ -731,10 +950,10 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                         </div>
 
                         {filteredFiles.length === 0 && (
-                            <div className="text-center py-16 border border-dashed border-[#00ff41]/20 bg-black/60">
-                                <Plus className="mx-auto text-[#00ff41]/30 mb-3 animate-pulse" size={44} />
+                            <div className="text-center py-12 border border-dashed border-[#00ff41]/20 bg-black/60">
+                                <Plus className="mx-auto text-[#00ff41]/30 mb-2 animate-pulse" size={36} />
                                 <p className="text-[#00ff41]/60 text-xs uppercase tracking-widest">
-                                    0_RECORDS_MATCHED // ADJUST_QUERY
+                                    0_RECORDS_MATCHED
                                 </p>
                             </div>
                         )}
@@ -743,89 +962,84 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                     {/* Right Sidebar - Cyber Radar & System Telemetry */}
                     <aside className="lg:col-span-3 space-y-4">
                         {/* Cyber Radar Sweep */}
-                        <div className="border border-[#00ff41]/30 bg-black/90 p-4 flex items-center justify-between gap-3">
+                        <div className="border border-[#00ff41]/30 bg-black/90 p-3.5 flex items-center justify-between gap-3">
                             <div>
                                 <div className="text-[9px] opacity-60 uppercase tracking-widest mb-1 flex items-center gap-1">
                                     <Radar size={11} /> THREAT_RADAR
                                 </div>
-                                <div className="text-sm font-black text-[#00ff41]">SECTOR_CLEAR</div>
-                                <div className="text-[9px] opacity-55 mt-1">
-                                    SWEEP: 360° // 0_ANOMALIES
+                                <div className={`text-sm font-black ${attackRunning ? 'text-red-400' : 'text-[#00ff41]'}`}>
+                                    {attackRunning ? 'TARGET_LOCKED' : 'SECTOR_CLEAR'}
+                                </div>
+                                <div className="text-[9px] opacity-55 mt-0.5">
+                                    SWEEP: 360° // {attackRunning ? 'TX_BURST' : '0_ANOMALIES'}
                                 </div>
                             </div>
-                            <div className="relative w-16 h-16 shrink-0">
+                            <div className="relative w-14 h-14 shrink-0">
                                 <svg viewBox="0 0 80 80" className="w-full h-full">
-                                    <circle cx="40" cy="40" r="36" fill="none" stroke="#00ff41" strokeOpacity="0.25" strokeWidth="1" />
-                                    <circle cx="40" cy="40" r="24" fill="none" stroke="#00ff41" strokeOpacity="0.2" strokeWidth="1" />
-                                    <circle cx="40" cy="40" r="12" fill="none" stroke="#00ff41" strokeOpacity="0.2" strokeWidth="1" />
-                                    <line x1="40" y1="4" x2="40" y2="76" stroke="#00ff41" strokeOpacity="0.15" />
-                                    <line x1="4" y1="40" x2="76" y2="40" stroke="#00ff41" strokeOpacity="0.15" />
+                                    <circle cx="40" cy="40" r="36" fill="none" stroke={attackRunning ? '#ef4444' : '#00ff41'} strokeOpacity="0.3" strokeWidth="1" />
+                                    <circle cx="40" cy="40" r="22" fill="none" stroke={attackRunning ? '#ef4444' : '#00ff41'} strokeOpacity="0.2" strokeWidth="1" />
                                     <motion.line
                                         x1="40"
                                         y1="40"
                                         x2="40"
                                         y2="4"
-                                        stroke="#00ff41"
+                                        stroke={attackRunning ? '#ef4444' : '#00ff41'}
                                         strokeWidth="1.5"
                                         style={{ transformOrigin: '40px 40px' }}
                                         animate={{ rotate: 360 }}
-                                        transition={{ duration: 3.5, repeat: Infinity, ease: 'linear' }}
+                                        transition={{ duration: attackRunning ? 1.2 : 3.5, repeat: Infinity, ease: 'linear' }}
                                     />
-                                    <circle cx="54" cy="26" r="2" fill="#00ff41" className="animate-ping" />
+                                    <circle cx="54" cy="26" r="2.2" fill={attackRunning ? '#ef4444' : '#00ff41'} className="animate-ping" />
                                 </svg>
                             </div>
                         </div>
 
-                        {/* CPU & RAM Monitors */}
+                        {/* CPU & RAM */}
                         <div className="grid grid-cols-2 lg:grid-cols-1 gap-3">
                             <div className="border border-[#00ff41]/30 bg-black/90 p-3.5">
-                                <div className="flex items-center justify-between text-[9px] opacity-60 mb-1.5 uppercase tracking-wider">
+                                <div className="flex items-center justify-between text-[9px] opacity-60 mb-1 uppercase">
                                     <span>CPU_LOAD</span>
                                     <Cpu size={11} />
                                 </div>
                                 <div className="text-2xl font-black mb-2">{cpuUsage}%</div>
                                 <div className="w-full bg-[#00ff41]/20 h-1.5 overflow-hidden">
                                     <motion.div
-                                        className="bg-[#00ff41] h-full"
+                                        className={cpuUsage > 75 ? 'bg-red-500 h-full' : 'bg-[#00ff41] h-full'}
                                         animate={{ width: `${cpuUsage}%` }}
-                                        transition={{ duration: 0.5 }}
+                                        transition={{ duration: 0.4 }}
                                     />
                                 </div>
-                                <div className="mt-1.5 text-[8px] opacity-45">CORES: 8 | THREADS: 16</div>
                             </div>
 
                             <div className="border border-[#00ff41]/30 bg-black/90 p-3.5">
-                                <div className="text-[9px] opacity-60 mb-1.5 uppercase tracking-wider">RAM_ALLOC</div>
+                                <div className="text-[9px] opacity-60 mb-1 uppercase">RAM_ALLOC</div>
                                 <div className="text-2xl font-black mb-2">{ramUsage}%</div>
                                 <div className="w-full bg-[#00ff41]/20 h-1.5 overflow-hidden">
                                     <motion.div
                                         className="bg-[#00ff41] h-full"
                                         animate={{ width: `${ramUsage}%` }}
-                                        transition={{ duration: 0.5 }}
+                                        transition={{ duration: 0.4 }}
                                     />
-                                </div>
-                                <div className="mt-1.5 text-[8px] opacity-45">
-                                    64GB ECC // FREE: {Math.floor(64 * (100 - ramUsage) / 100)}GB
                                 </div>
                             </div>
                         </div>
 
-                        {/* Network Activity Graph */}
+                        {/* Network Uplink */}
                         <div className="border border-[#00ff41]/30 bg-black/90 p-3.5">
-                            <div className="flex items-center justify-between text-[9px] opacity-60 mb-1.5 uppercase tracking-wider">
+                            <div className="flex items-center justify-between text-[9px] opacity-60 mb-1.5 uppercase">
                                 <span>NETWORK_UPLINK</span>
                                 <Wifi size={11} />
                             </div>
-                            <div className="text-2xl font-black mb-2.5">
+                            <div className="text-2xl font-black mb-2">
                                 {networkSpeed}<span className="text-xs ml-1">Mbps</span>
                             </div>
                             <div className="space-y-1">
                                 {networkBars.map((row, i) => (
-                                    <div key={i} className="flex items-end gap-[2px] h-3">
+                                    <div key={i} className="flex items-end gap-[2px] h-2.5">
                                         {row.map((h, j) => (
                                             <div
                                                 key={j}
-                                                className="flex-1 bg-[#00ff41]/40 transition-all duration-300"
+                                                className={`flex-1 transition-all duration-300 ${attackRunning ? 'bg-red-500/60' : 'bg-[#00ff41]/45'}`}
                                                 style={{ height: `${h}%` }}
                                             />
                                         ))}
@@ -834,59 +1048,29 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                             </div>
                         </div>
 
-                        {/* Connection Info */}
-                        <div className="border border-[#00ff41]/30 bg-black/90 p-3.5">
-                            <div className="text-[9px] opacity-60 mb-2.5 uppercase tracking-wider">CONNECTION_NODE</div>
-                            <div className="space-y-1.5 text-[10px]">
-                                <div className="flex justify-between">
-                                    <span className="opacity-50">LOCAL_IP:</span>
-                                    <span className="text-[#00ff41]">192.168.1.{localIpOctet}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="opacity-50">PORT:</span>
-                                    <span>8443/TLS</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="opacity-50">LATENCY:</span>
-                                    <span className="text-[#00ff41]">{latency}ms</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="opacity-50">PACKETS:</span>
-                                    <span>{packets.toLocaleString()}</span>
-                                </div>
+                        {/* Connection Node */}
+                        <div className="border border-[#00ff41]/30 bg-black/90 p-3.5 text-[10px] space-y-1.5">
+                            <div className="text-[9px] opacity-60 mb-2 uppercase">NODE_TELEMETRY</div>
+                            <div className="flex justify-between">
+                                <span className="opacity-50">SPOOF_IP:</span>
+                                <span>192.168.1.{localIpOctet}</span>
                             </div>
-                        </div>
-
-                        {/* Security Status */}
-                        <div className="border border-[#00ff41]/30 bg-black/90 p-3.5">
-                            <div className="flex items-center justify-between text-[9px] opacity-60 mb-2.5 uppercase tracking-wider">
-                                <span>SEC_MATRIX</span>
-                                <ShieldCheck size={11} />
+                            <div className="flex justify-between">
+                                <span className="opacity-50">LATENCY:</span>
+                                <span>{latency}ms</span>
                             </div>
-                            <div className="space-y-1.5 text-[10px]">
-                                <div className="flex items-center gap-2">
-                                    <div className="w-2 h-2 bg-[#00ff41] rounded-full animate-pulse"></div>
-                                    <span>FIREWALL: STRICT_ACTIVE</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <div className="w-2 h-2 bg-[#00ff41] rounded-full animate-pulse"></div>
-                                    <span>TUNNEL: TOR / VPN_LOCK</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <div className="w-2 h-2 bg-[#00ff41] rounded-full animate-pulse"></div>
-                                    <span>CIPHER: AES-256-GCM</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                                    <span className="text-red-400">INTRUSION: 0_EVENTS</span>
-                                </div>
+                            <div className="flex justify-between">
+                                <span className="opacity-50">TOR_CHAIN:</span>
+                                <span className={toggles.torProxy ? 'text-[#00ff41]' : 'text-red-400'}>
+                                    {toggles.torProxy ? '3_HOPS_OK' : 'BYPASSED'}
+                                </span>
                             </div>
                         </div>
                     </aside>
                 </div>
             </main>
 
-            {/* In-Page Preview Portal (Hacker Overlay) */}
+            {/* In-Page Preview Portal */}
             <AnimatePresence>
                 {previewFile && (
                     <motion.div
@@ -901,7 +1085,6 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                             exit={{ scale: 0.92, y: 16 }}
                             className="relative w-full max-w-5xl max-h-[90vh] bg-black border-2 border-[#00ff41] shadow-[0_0_80px_rgba(0,255,65,0.2)] flex flex-col"
                         >
-                            {/* Preview Header */}
                             <div className="flex items-center justify-between p-3 sm:p-4 border-b border-[#00ff41]/30 bg-[#00ff41]/5">
                                 <div className="flex items-center gap-2.5 min-w-0">
                                     <div className="w-2 h-2 bg-red-500 animate-pulse shrink-0"></div>
@@ -917,7 +1100,6 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                                 </button>
                             </div>
 
-                            {/* Content Area - Data Display */}
                             <div className="flex-1 overflow-auto bg-black p-4 sm:p-6 relative">
                                 <div className="relative z-10 max-w-4xl mx-auto">
                                     {previewFile.fileName === 'cnic_front.jpg' && (
@@ -963,22 +1145,10 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                                                 <p className="text-xs opacity-60">MATRIC EXAMINATION MARKSHEET</p>
                                             </div>
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                                                <div className="border-l-2 border-[#00ff41]/30 pl-3">
-                                                    <span className="text-xs opacity-50 block">NAME</span>
-                                                    <span className="font-bold">{personalData.education.matricMarksheet.studentName}</span>
-                                                </div>
-                                                <div className="border-l-2 border-[#00ff41]/30 pl-3">
-                                                    <span className="text-xs opacity-50 block">ROLL NUMBER</span>
-                                                    <span className="font-bold">{personalData.education.matricMarksheet.rollNumber}</span>
-                                                </div>
-                                                <div className="border-l-2 border-[#00ff41]/30 pl-3">
-                                                    <span className="text-xs opacity-50 block">BOARD</span>
-                                                    <span className="font-bold">{personalData.education.matricMarksheet.board}</span>
-                                                </div>
-                                                <div className="border-l-2 border-[#00ff41]/30 pl-3">
-                                                    <span className="text-xs opacity-50 block">YEAR</span>
-                                                    <span className="font-bold">{personalData.education.matricMarksheet.year}</span>
-                                                </div>
+                                                <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">NAME</span><span className="font-bold">{personalData.education.matricMarksheet.studentName}</span></div>
+                                                <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">ROLL NUMBER</span><span className="font-bold">{personalData.education.matricMarksheet.rollNumber}</span></div>
+                                                <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">BOARD</span><span className="font-bold">{personalData.education.matricMarksheet.board}</span></div>
+                                                <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">YEAR</span><span className="font-bold">{personalData.education.matricMarksheet.year}</span></div>
                                             </div>
                                             <div className="border border-[#00ff41]/30 overflow-x-auto">
                                                 <table className="w-full text-xs sm:text-sm">
@@ -996,27 +1166,16 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                                                                 <td className="py-2.5 px-3">{sub.name}</td>
                                                                 <td className="text-center py-2.5 px-3 opacity-70">{sub.totalMarks}</td>
                                                                 <td className="text-center py-2.5 px-3 font-bold">{sub.obtainedMarks}</td>
-                                                                <td className="text-center py-2.5 px-3">
-                                                                    <span className="px-2 py-0.5 bg-[#00ff41]/20 text-[#00ff41] font-bold">{sub.grade}</span>
-                                                                </td>
+                                                                <td className="text-center py-2.5 px-3"><span className="px-2 py-0.5 bg-[#00ff41]/20 text-[#00ff41] font-bold">{sub.grade}</span></td>
                                                             </tr>
                                                         ))}
                                                     </tbody>
                                                 </table>
                                             </div>
                                             <div className="grid grid-cols-3 gap-3 pt-4 border-t-2 border-[#00ff41]/30">
-                                                <div className="text-center p-3 bg-[#00ff41]/5 border border-[#00ff41]/20">
-                                                    <span className="text-[10px] opacity-50 block mb-1">TOTAL</span>
-                                                    <span className="text-base sm:text-xl font-black">{personalData.education.matricMarksheet.totalMarks}</span>
-                                                </div>
-                                                <div className="text-center p-3 bg-[#00ff41]/5 border border-[#00ff41]/20">
-                                                    <span className="text-[10px] opacity-50 block mb-1">PERCENT</span>
-                                                    <span className="text-base sm:text-xl font-black text-[#00ff41]">{personalData.education.matricMarksheet.percentage}</span>
-                                                </div>
-                                                <div className="text-center p-3 bg-[#00ff41]/10 border-2 border-[#00ff41]/40">
-                                                    <span className="text-[10px] opacity-50 block mb-1">GRADE</span>
-                                                    <span className="text-lg sm:text-2xl font-black text-[#00ff41]">{personalData.education.matricMarksheet.grade}</span>
-                                                </div>
+                                                <div className="text-center p-3 bg-[#00ff41]/5 border border-[#00ff41]/20"><span className="text-[10px] opacity-50 block mb-1">TOTAL</span><span className="text-base sm:text-xl font-black">{personalData.education.matricMarksheet.totalMarks}</span></div>
+                                                <div className="text-center p-3 bg-[#00ff41]/5 border border-[#00ff41]/20"><span className="text-[10px] opacity-50 block mb-1">PERCENT</span><span className="text-base sm:text-xl font-black text-[#00ff41]">{personalData.education.matricMarksheet.percentage}</span></div>
+                                                <div className="text-center p-3 bg-[#00ff41]/10 border-2 border-[#00ff41]/40"><span className="text-[10px] opacity-50 block mb-1">GRADE</span><span className="text-lg sm:text-2xl font-black text-[#00ff41]">{personalData.education.matricMarksheet.grade}</span></div>
                                             </div>
                                         </div>
                                     )}
@@ -1028,22 +1187,10 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                                                 <p className="text-xs opacity-60">FSC EXAMINATION MARKSHEET</p>
                                             </div>
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                                                <div className="border-l-2 border-[#00ff41]/30 pl-3">
-                                                    <span className="text-xs opacity-50 block">NAME</span>
-                                                    <span className="font-bold">{personalData.education.fscMarksheet.studentName}</span>
-                                                </div>
-                                                <div className="border-l-2 border-[#00ff41]/30 pl-3">
-                                                    <span className="text-xs opacity-50 block">ROLL NUMBER</span>
-                                                    <span className="font-bold">{personalData.education.fscMarksheet.rollNumber}</span>
-                                                </div>
-                                                <div className="border-l-2 border-[#00ff41]/30 pl-3">
-                                                    <span className="text-xs opacity-50 block">BOARD</span>
-                                                    <span className="font-bold">{personalData.education.fscMarksheet.board}</span>
-                                                </div>
-                                                <div className="border-l-2 border-[#00ff41]/30 pl-3">
-                                                    <span className="text-xs opacity-50 block">GROUP</span>
-                                                    <span className="font-bold">{personalData.education.fscMarksheet.group}</span>
-                                                </div>
+                                                <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">NAME</span><span className="font-bold">{personalData.education.fscMarksheet.studentName}</span></div>
+                                                <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">ROLL NUMBER</span><span className="font-bold">{personalData.education.fscMarksheet.rollNumber}</span></div>
+                                                <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">BOARD</span><span className="font-bold">{personalData.education.fscMarksheet.board}</span></div>
+                                                <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">GROUP</span><span className="font-bold">{personalData.education.fscMarksheet.group}</span></div>
                                             </div>
                                             <div className="border border-[#00ff41]/30 overflow-x-auto">
                                                 <table className="w-full text-xs sm:text-sm">
@@ -1061,27 +1208,16 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                                                                 <td className="py-2.5 px-3">{sub.name}</td>
                                                                 <td className="text-center py-2.5 px-3 opacity-70">{sub.totalMarks}</td>
                                                                 <td className="text-center py-2.5 px-3 font-bold">{sub.obtainedMarks}</td>
-                                                                <td className="text-center py-2.5 px-3">
-                                                                    <span className="px-2 py-0.5 bg-[#00ff41]/20 text-[#00ff41] font-bold">{sub.grade}</span>
-                                                                </td>
+                                                                <td className="text-center py-2.5 px-3"><span className="px-2 py-0.5 bg-[#00ff41]/20 text-[#00ff41] font-bold">{sub.grade}</span></td>
                                                             </tr>
                                                         ))}
                                                     </tbody>
                                                 </table>
                                             </div>
                                             <div className="grid grid-cols-3 gap-3 pt-4 border-t-2 border-[#00ff41]/30">
-                                                <div className="text-center p-3 bg-[#00ff41]/5 border border-[#00ff41]/20">
-                                                    <span className="text-[10px] opacity-50 block mb-1">TOTAL</span>
-                                                    <span className="text-base sm:text-xl font-black">{personalData.education.fscMarksheet.totalMarks}</span>
-                                                </div>
-                                                <div className="text-center p-3 bg-[#00ff41]/5 border border-[#00ff41]/20">
-                                                    <span className="text-[10px] opacity-50 block mb-1">PERCENT</span>
-                                                    <span className="text-base sm:text-xl font-black text-[#00ff41]">{personalData.education.fscMarksheet.percentage}</span>
-                                                </div>
-                                                <div className="text-center p-3 bg-[#00ff41]/10 border-2 border-[#00ff41]/40">
-                                                    <span className="text-[10px] opacity-50 block mb-1">GRADE</span>
-                                                    <span className="text-lg sm:text-2xl font-black text-[#00ff41]">{personalData.education.fscMarksheet.grade}</span>
-                                                </div>
+                                                <div className="text-center p-3 bg-[#00ff41]/5 border border-[#00ff41]/20"><span className="text-[10px] opacity-50 block mb-1">TOTAL</span><span className="text-base sm:text-xl font-black">{personalData.education.fscMarksheet.totalMarks}</span></div>
+                                                <div className="text-center p-3 bg-[#00ff41]/5 border border-[#00ff41]/20"><span className="text-[10px] opacity-50 block mb-1">PERCENT</span><span className="text-base sm:text-xl font-black text-[#00ff41]">{personalData.education.fscMarksheet.percentage}</span></div>
+                                                <div className="text-center p-3 bg-[#00ff41]/10 border-2 border-[#00ff41]/40"><span className="text-[10px] opacity-50 block mb-1">GRADE</span><span className="text-lg sm:text-2xl font-black text-[#00ff41]">{personalData.education.fscMarksheet.grade}</span></div>
                                             </div>
                                         </div>
                                     )}
@@ -1106,27 +1242,15 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                                                 <h3 className="text-xl sm:text-3xl font-black text-[#00ff41] mb-2">DEGREE CERTIFICATE</h3>
                                                 <p className="text-xs opacity-60">SECONDARY SCHOOL CERTIFICATE</p>
                                             </div>
-                                            <div>
-                                                <p className="text-xs opacity-50 mb-1">This is to certify that</p>
-                                                <p className="text-xl sm:text-2xl font-black text-[#00ff41]">{personalData.education.matricDegree.studentName}</p>
-                                            </div>
-                                            <div>
-                                                <p className="text-xs opacity-50 mb-1">Son/Daughter of</p>
-                                                <p className="text-lg font-bold">{personalData.education.matricDegree.fatherName}</p>
-                                            </div>
+                                            <div><p className="text-xs opacity-50 mb-1">This is to certify that</p><p className="text-xl sm:text-2xl font-black text-[#00ff41]">{personalData.education.matricDegree.studentName}</p></div>
+                                            <div><p className="text-xs opacity-50 mb-1">Son/Daughter of</p><p className="text-lg font-bold">{personalData.education.matricDegree.fatherName}</p></div>
                                             <p className="text-sm font-bold">{personalData.education.matricDegree.examination}</p>
                                             <div className="grid grid-cols-2 gap-4 py-4 border-y border-[#00ff41]/20">
                                                 <div><span className="text-xs opacity-50 block">ROLL NUMBER</span><span className="font-bold">{personalData.education.matricDegree.rollNumber}</span></div>
                                                 <div><span className="text-xs opacity-50 block">YEAR</span><span className="font-bold">{personalData.education.matricDegree.year}</span></div>
                                             </div>
-                                            <div>
-                                                <p className="text-xs opacity-50 mb-1">GRADE OBTAINED</p>
-                                                <p className="text-2xl sm:text-3xl font-black text-[#00ff41]">{personalData.education.matricDegree.grade}</p>
-                                            </div>
-                                            <div className="text-xs opacity-40">
-                                                <p>{personalData.education.matricDegree.board}</p>
-                                                <p className="mt-1">Issued: {personalData.education.matricDegree.dateOfIssue}</p>
-                                            </div>
+                                            <div><p className="text-xs opacity-50 mb-1">GRADE OBTAINED</p><p className="text-2xl sm:text-3xl font-black text-[#00ff41]">{personalData.education.matricDegree.grade}</p></div>
+                                            <div className="text-xs opacity-40"><p>{personalData.education.matricDegree.board}</p><p className="mt-1">Issued: {personalData.education.matricDegree.dateOfIssue}</p></div>
                                         </div>
                                     )}
 
@@ -1136,30 +1260,15 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                                                 <h3 className="text-xl sm:text-3xl font-black text-[#00ff41] mb-2">DEGREE CERTIFICATE</h3>
                                                 <p className="text-xs opacity-60">HIGHER SECONDARY SCHOOL CERTIFICATE</p>
                                             </div>
-                                            <div>
-                                                <p className="text-xs opacity-50 mb-1">This is to certify that</p>
-                                                <p className="text-xl sm:text-2xl font-black text-[#00ff41]">{personalData.education.fscDegree.studentName}</p>
-                                            </div>
-                                            <div>
-                                                <p className="text-xs opacity-50 mb-1">Son/Daughter of</p>
-                                                <p className="text-lg font-bold">{personalData.education.fscDegree.fatherName}</p>
-                                            </div>
-                                            <div>
-                                                <p className="text-sm font-bold">{personalData.education.fscDegree.examination}</p>
-                                                <p className="text-xs opacity-70 mt-1">Group: {personalData.education.fscDegree.group}</p>
-                                            </div>
+                                            <div><p className="text-xs opacity-50 mb-1">This is to certify that</p><p className="text-xl sm:text-2xl font-black text-[#00ff41]">{personalData.education.fscDegree.studentName}</p></div>
+                                            <div><p className="text-xs opacity-50 mb-1">Son/Daughter of</p><p className="text-lg font-bold">{personalData.education.fscDegree.fatherName}</p></div>
+                                            <div><p className="text-sm font-bold">{personalData.education.fscDegree.examination}</p><p className="text-xs opacity-70 mt-1">Group: {personalData.education.fscDegree.group}</p></div>
                                             <div className="grid grid-cols-2 gap-4 py-4 border-y border-[#00ff41]/20">
                                                 <div><span className="text-xs opacity-50 block">ROLL NUMBER</span><span className="font-bold">{personalData.education.fscDegree.rollNumber}</span></div>
                                                 <div><span className="text-xs opacity-50 block">YEAR</span><span className="font-bold">{personalData.education.fscDegree.year}</span></div>
                                             </div>
-                                            <div>
-                                                <p className="text-xs opacity-50 mb-1">GRADE OBTAINED</p>
-                                                <p className="text-2xl sm:text-3xl font-black text-[#00ff41]">{personalData.education.fscDegree.grade}</p>
-                                            </div>
-                                            <div className="text-xs opacity-40">
-                                                <p>{personalData.education.fscDegree.board}</p>
-                                                <p className="mt-1">Issued: {personalData.education.fscDegree.dateOfIssue}</p>
-                                            </div>
+                                            <div><p className="text-xs opacity-50 mb-1">GRADE OBTAINED</p><p className="text-2xl sm:text-3xl font-black text-[#00ff41]">{personalData.education.fscDegree.grade}</p></div>
+                                            <div className="text-xs opacity-40"><p>{personalData.education.fscDegree.board}</p><p className="mt-1">Issued: {personalData.education.fscDegree.dateOfIssue}</p></div>
                                         </div>
                                     )}
 
@@ -1192,7 +1301,6 @@ DATE OF ISSUE: ${personalData.education.apsCharacter.dateOfIssue}`;
                                 </div>
                             </div>
 
-                            {/* Footer Info */}
                             <div className="p-2.5 border-t border-[#00ff41]/30 bg-black text-[10px] text-[#00ff41]/70 flex justify-between">
                                 <span>STATUS: DECRYPTED</span>
                                 <span>AES-256-GCM // VERIFIED</span>
