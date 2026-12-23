@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -75,6 +76,8 @@ export default function VaultDashboard() {
     const [activeCategory, setActiveCategory] = useState('All');
     const [searchQuery, setSearchQuery] = useState('');
     const [previewFile, setPreviewFile] = useState<PrivateFile | null>(null);
+    const [showKillModal, setShowKillModal] = useState(false);
+    const [portalReady, setPortalReady] = useState(false);
     const [booting, setBooting] = useState(true);
     const [bootLines, setBootLines] = useState<string[]>([]);
 
@@ -121,6 +124,20 @@ export default function VaultDashboard() {
     ]);
     const cliEndRef = useRef<HTMLDivElement>(null);
     const attackLogEndRef = useRef<HTMLDivElement>(null);
+
+    // Portal mount & body scroll lock for centered modals
+    useEffect(() => {
+        setPortalReady(true);
+    }, []);
+
+    useEffect(() => {
+        if (!showKillModal) return;
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            document.body.style.overflow = prevOverflow;
+        };
+    }, [showKillModal]);
 
     // Boot Sequence Effect
     useEffect(() => {
@@ -258,7 +275,7 @@ export default function VaultDashboard() {
 
     const handleLogout = async () => {
         await fetch('/api/vault/auth', { method: 'DELETE' });
-        router.push('/vault/login');
+        router.push('/');
     };
 
     const runCliCommand = (rawCmd: string) => {
@@ -454,7 +471,7 @@ export default function VaultDashboard() {
     }
 
     return (
-        <div className="vault-root min-h-screen bg-[#020403] text-[#00ff41] pt-16 md:pt-24 pb-24 lg:pb-10 selection:bg-[#00ff41] selection:text-black overflow-x-hidden relative">
+        <div className="vault-root min-h-screen bg-[#020403] text-[#00ff41] pt-0 pb-24 lg:pb-10 selection:bg-[#00ff41] selection:text-black overflow-x-hidden relative">
             {/* CRT Scanline Overlay */}
             <div className="fixed inset-0 pointer-events-none z-[1000] opacity-[0.04] bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_2px,3px_100%]"></div>
 
@@ -476,11 +493,10 @@ export default function VaultDashboard() {
                         <span className="text-xs sm:text-sm font-black tracking-[0.15em] uppercase truncate">
                             PHANTOM_C2 // RED-TEAM OPS v9.2
                         </span>
-                        <span className={`hidden sm:inline-block px-2 py-0.5 text-[9px] font-bold border ${
-                            attackRunning
-                                ? 'bg-red-500/20 border-red-500 text-red-400 animate-pulse'
-                                : 'bg-[#00ff41]/10 border-[#00ff41]/35 text-[#00ff41]'
-                        }`}>
+                        <span className={`hidden sm:inline-block px-2 py-0.5 text-[9px] font-bold border ${attackRunning
+                            ? 'bg-red-500/20 border-red-500 text-red-400 animate-pulse'
+                            : 'bg-[#00ff41]/10 border-[#00ff41]/35 text-[#00ff41]'
+                            }`}>
                             {attackRunning ? 'ACTIVE_EXPLOIT' : 'STEALTH_ARMED'}
                         </span>
                     </div>
@@ -491,7 +507,7 @@ export default function VaultDashboard() {
                             {zuluTime}
                         </span>
                         <button
-                            onClick={handleLogout}
+                            onClick={() => setShowKillModal(true)}
                             className="flex items-center gap-1.5 px-3 py-1.5 border border-red-500/70 text-red-400 hover:bg-red-500 hover:text-black transition-all text-[10px] sm:text-xs font-black tracking-widest uppercase cursor-pointer"
                         >
                             <LogOut size={13} />
@@ -543,9 +559,8 @@ export default function VaultDashboard() {
                 {/* HEAVY HACKER ATTACKING CONTROLS + TOPOLOGY MAP */}
                 <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
                     {/* Red-Team Attacking Arsenal */}
-                    <section className={`xl:col-span-7 border bg-black/95 p-4 relative transition-colors ${
-                        attackRunning ? 'border-red-500/80 shadow-[0_0_30px_rgba(239,68,68,0.2)]' : 'border-red-500/35'
-                    }`}>
+                    <section className={`xl:col-span-7 border bg-black/95 p-4 relative transition-colors ${attackRunning ? 'border-red-500/80 shadow-[0_0_30px_rgba(239,68,68,0.2)]' : 'border-red-500/35'
+                        }`}>
                         <span className="absolute top-0 left-0 w-2.5 h-2.5 border-t-2 border-l-2 border-red-500" />
                         <span className="absolute top-0 right-0 w-2.5 h-2.5 border-t-2 border-r-2 border-red-500" />
 
@@ -574,11 +589,10 @@ export default function VaultDashboard() {
                             <button
                                 type="button"
                                 onClick={handleLaunchAttack}
-                                className={`sm:col-span-5 py-2 px-3 font-black text-xs tracking-widest uppercase flex items-center justify-center gap-2 transition-all cursor-pointer border ${
-                                    attackRunning
-                                        ? 'bg-amber-500 text-black border-amber-400 hover:bg-amber-400'
-                                        : 'bg-red-600 text-white border-red-400 hover:bg-red-500 shadow-[0_0_20px_rgba(239,68,68,0.4)]'
-                                }`}
+                                className={`sm:col-span-5 py-2 px-3 font-black text-xs tracking-widest uppercase flex items-center justify-center gap-2 transition-all cursor-pointer border ${attackRunning
+                                    ? 'bg-amber-500 text-black border-amber-400 hover:bg-amber-400'
+                                    : 'bg-red-600 text-white border-red-400 hover:bg-red-500 shadow-[0_0_20px_rgba(239,68,68,0.4)]'
+                                    }`}
                             >
                                 {attackRunning ? (
                                     <>
@@ -603,11 +617,10 @@ export default function VaultDashboard() {
                                         key={vec.id}
                                         type="button"
                                         onClick={() => setSelectedVector(vec)}
-                                        className={`px-2.5 py-2 text-left border text-[10px] transition-all cursor-pointer ${
-                                            active
-                                                ? 'bg-red-500/20 border-red-400 text-red-300 font-bold shadow-[inset_3px_0_0_#ef4444]'
-                                                : 'bg-black/60 border-[#00ff41]/20 text-[#00ff41]/60 hover:border-red-500/40 hover:text-red-300'
-                                        }`}
+                                        className={`px-2.5 py-2 text-left border text-[10px] transition-all cursor-pointer ${active
+                                            ? 'bg-red-500/20 border-red-400 text-red-300 font-bold shadow-[inset_3px_0_0_#ef4444]'
+                                            : 'bg-black/60 border-[#00ff41]/20 text-[#00ff41]/60 hover:border-red-500/40 hover:text-red-300'
+                                            }`}
                                     >
                                         <div className="truncate">{vec.label}</div>
                                         <div className="text-[8px] opacity-60 mt-0.5">PORT:{vec.port} // {vec.rate}</div>
@@ -673,11 +686,10 @@ export default function VaultDashboard() {
                                         key={key}
                                         type="button"
                                         onClick={() => toggleSetting(key)}
-                                        className={`px-2 py-1.5 border flex items-center justify-between transition-all cursor-pointer ${
-                                            toggles[key]
-                                                ? 'border-[#00ff41]/60 bg-[#00ff41]/10 text-[#00ff41]'
-                                                : 'border-white/10 bg-black text-gray-500 hover:border-red-500/40'
-                                        }`}
+                                        className={`px-2 py-1.5 border flex items-center justify-between transition-all cursor-pointer ${toggles[key]
+                                            ? 'border-[#00ff41]/60 bg-[#00ff41]/10 text-[#00ff41]'
+                                            : 'border-white/10 bg-black text-gray-500 hover:border-red-500/40'
+                                            }`}
                                     >
                                         <span>{label}</span>
                                         <span className="font-black">{toggles[key] ? 'ON' : 'OFF'}</span>
@@ -800,11 +812,10 @@ export default function VaultDashboard() {
                                     <button
                                         key={cat}
                                         onClick={() => setActiveCategory(cat)}
-                                        className={`w-full flex items-center justify-between px-3 py-2 text-xs transition-all border-l-2 cursor-pointer ${
-                                            activeCategory === cat
-                                                ? 'bg-[#00ff41]/15 text-[#00ff41] border-[#00ff41] font-bold'
-                                                : 'text-[#00ff41]/50 border-transparent hover:bg-[#00ff41]/5 hover:text-[#00ff41]/85'
-                                        }`}
+                                        className={`w-full flex items-center justify-between px-3 py-2 text-xs transition-all border-l-2 cursor-pointer ${activeCategory === cat
+                                            ? 'bg-[#00ff41]/15 text-[#00ff41] border-[#00ff41] font-bold'
+                                            : 'text-[#00ff41]/50 border-transparent hover:bg-[#00ff41]/5 hover:text-[#00ff41]/85'
+                                            }`}
                                     >
                                         <span>/{cat.toUpperCase()}</span>
                                         {activeCategory === cat && <span className="animate-pulse">_</span>}
@@ -1309,6 +1320,171 @@ export default function VaultDashboard() {
                     </motion.div>
                 )}
             </AnimatePresence>
+
+            {/* Kill Session Confirmation Modal (Portaled to document.body so it ALWAYS centers in viewport) */}
+            {portalReady &&
+                createPortal(
+                    <AnimatePresence>
+                        {showKillModal && (
+                            <motion.div
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                onClick={() => setShowKillModal(false)}
+                                className="vault-root fixed inset-0 z-[9999] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4"
+                            >
+                                <motion.div
+                                    initial={{ scale: 0.92, y: 10, opacity: 0 }}
+                                    animate={{ scale: 1, y: 0, opacity: 1 }}
+                                    exit={{ scale: 0.92, y: 10, opacity: 0 }}
+                                    transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+                                    onClick={(e) => e.stopPropagation()}
+                                    style={{ maxWidth: '420px', width: '100%' }}
+                                    className="w-full max-w-[420px] max-h-[90vh] overflow-y-auto border border-red-500/60 bg-[#050203] rounded-xl shadow-[0_0_60px_rgba(239,68,68,0.3)] relative"
+                                >
+                                    {/* Subtle Red CRT Scanlines */}
+                                    <div
+                                        className="pointer-events-none absolute inset-0 opacity-[0.06]"
+                                        style={{
+                                            backgroundImage: 'repeating-linear-gradient(0deg, #ef4444 0px, #ef4444 1px, transparent 1px, transparent 3px)',
+                                        }}
+                                    />
+
+                                    {/* Top Terminal Window Bar */}
+                                    <div className="relative flex items-center justify-between px-4 py-2 bg-[#140406] border-b border-red-500/30 text-[10px] sm:text-xs">
+                                        <div className="flex items-center gap-2 min-w-0">
+                                            <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping shrink-0" />
+                                            <span className="text-red-400 font-bold tracking-wider truncate">
+                                                root@phantom-c2:~/kill_session.sh
+                                            </span>
+                                        </div>
+                                        <span className="px-2 py-0.5 rounded text-[9px] font-black tracking-widest bg-red-500/20 text-red-400 border border-red-500/50 shrink-0">
+                                            CRITICAL_OVERRIDE
+                                        </span>
+                                    </div>
+
+                                    {/* Telemetry Strip */}
+                                    <div className="relative flex items-center justify-between px-4 py-1 bg-black/70 border-b border-red-500/15 text-[9px] sm:text-[10px] text-red-400/75">
+                                        <span>MEM_WIPE: ARMED</span>
+                                        <span>TRACE_ERASE: 100%</span>
+                                        <span className="text-amber-400 font-bold">NODE: 0x05</span>
+                                    </div>
+
+                                    {/* Modal Body */}
+                                    <div className="relative p-4 sm:p-5 text-center">
+                                        {/* Sleek Hooded Cyber Hacker Mask with Red Eyes & Fire from Mouth */}
+                                        <div className="mx-auto w-28 h-28 sm:w-32 sm:h-32 relative flex items-center justify-center mb-2.5 rounded-xl bg-black/90 border border-red-500/35 shadow-[0_0_30px_rgba(239,68,68,0.2)] overflow-hidden">
+                                            <motion.svg
+                                                viewBox="0 0 100 100"
+                                                className="absolute inset-0 w-full h-full pointer-events-none opacity-45"
+                                                animate={{ rotate: 360 }}
+                                                transition={{ duration: 16, repeat: Infinity, ease: 'linear' }}
+                                            >
+                                                <circle
+                                                    cx="50"
+                                                    cy="50"
+                                                    r="46"
+                                                    fill="none"
+                                                    stroke="#ef4444"
+                                                    strokeWidth="1"
+                                                    strokeDasharray="6 6"
+                                                />
+                                            </motion.svg>
+
+                                            <svg viewBox="0 0 100 108" className="w-24 h-24 sm:w-28 sm:h-28 relative z-10 drop-shadow-[0_0_12px_rgba(239,68,68,0.75)]">
+                                                {/* Jagged Hacker Hood */}
+                                                <path
+                                                    d="M50 6 L28 16 L15 38 L13 66 L23 88 L37 82 L50 93 L63 82 L77 88 L87 66 L85 38 L72 16 Z"
+                                                    fill="#0d0305"
+                                                    stroke="#ef4444"
+                                                    strokeWidth="2"
+                                                    strokeLinejoin="round"
+                                                />
+                                                {/* Inner Hood Shadow */}
+                                                <path
+                                                    d="M50 13 L32 22 L22 42 L21 64 L31 82 L50 89 L69 82 L79 64 L78 42 L68 22 Z"
+                                                    fill="#040102"
+                                                />
+                                                {/* Cyber Skull Mask */}
+                                                <path
+                                                    d="M50 20 L33 27 L28 44 L31 64 L42 78 L50 82 L58 78 L69 64 L72 44 L67 27 Z"
+                                                    fill="#160508"
+                                                    stroke="#ef4444"
+                                                    strokeWidth="1.6"
+                                                />
+                                                {/* Angry Brow */}
+                                                <path d="M31 38 L43 42 M69 38 L57 42" stroke="#ef4444" strokeWidth="2.2" strokeLinecap="round" />
+
+                                                {/* Blazing Red Cyber Eyes */}
+                                                <path d="M33 43 L46 46 L44 51 L34 49 Z" fill="#ff1a1a" />
+                                                <path d="M67 43 L54 46 L56 51 L66 49 Z" fill="#ff1a1a" />
+                                                <circle cx="40" cy="47" r="1.4" fill="#ffffff" />
+                                                <circle cx="60" cy="47" r="1.4" fill="#ffffff" />
+
+                                                {/* Dropped-Open Respirator Jaw */}
+                                                <g transform="translate(0, 5)">
+                                                    <path
+                                                        d="M39 60 L61 60 L58 73 L50 77 L42 73 Z"
+                                                        fill="#1a0305"
+                                                        stroke="#ef4444"
+                                                        strokeWidth="1.4"
+                                                    />
+                                                    <line x1="45" y1="62" x2="45" y2="71" stroke="#fca5a5" strokeWidth="1.3" />
+                                                    <line x1="50" y1="61" x2="50" y2="73" stroke="#fca5a5" strokeWidth="1.3" />
+                                                    <line x1="55" y1="62" x2="55" y2="71" stroke="#fca5a5" strokeWidth="1.3" />
+                                                </g>
+
+                                                {/* Animated Fire Erupting from Open Mouth */}
+                                                <motion.g
+                                                    animate={{ scaleY: [0.9, 1.16, 0.95], y: [0, -1.5, 1, 0] }}
+                                                    transition={{ duration: 0.35, repeat: Infinity, ease: 'easeInOut' }}
+                                                    style={{ transformOrigin: '50px 66px' }}
+                                                >
+                                                    <path
+                                                        d="M38 67 C34 80 39 94 50 105 C61 94 66 80 62 67 C58 73 54 69 50 64 C46 69 42 73 38 67 Z"
+                                                        fill="#ef4444"
+                                                        opacity="0.95"
+                                                    />
+                                                    <path
+                                                        d="M42 69 C39 79 43 90 50 99 C57 90 61 79 58 69 C55 74 52 70 50 66 C48 70 45 74 42 69 Z"
+                                                        fill="#f97316"
+                                                    />
+                                                    <path
+                                                        d="M45 71 C44 79 46 86 50 93 C54 86 56 79 55 71 C53 74 51 72 50 69 C49 72 47 74 45 71 Z"
+                                                        fill="#fde047"
+                                                    />
+                                                </motion.g>
+                                            </svg>
+                                        </div>
+
+                                        <h3 className="text-sm sm:text-base font-black tracking-[0.15em] text-red-400 uppercase mb-1.5">
+                                            TERMINATE C2 SESSION &amp; EXIT?
+                                        </h3>
+                                        <p className="text-[11px] sm:text-xs text-red-200/80 leading-relaxed mb-4 max-w-sm mx-auto">
+                                            Confirm to purge root vault clearance, wipe active telemetry, and return to the portfolio.
+                                        </p>
+
+                                        <div className="flex flex-col sm:flex-row gap-2.5">
+                                            <button
+                                                onClick={() => setShowKillModal(false)}
+                                                className="flex-1 px-4 py-2.5 rounded-lg border border-[#00ff41]/50 bg-[#00ff41]/5 text-[#00ff41] hover:bg-[#00ff41]/15 text-xs font-bold tracking-widest uppercase transition-all cursor-pointer"
+                                            >
+                                                [ ABORT // STAY ]
+                                            </button>
+                                            <button
+                                                onClick={handleLogout}
+                                                className="flex-1 px-4 py-2.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-black tracking-widest uppercase shadow-[0_0_20px_rgba(239,68,68,0.45)] transition-all cursor-pointer"
+                                            >
+                                                [ CONFIRM_KILL ]
+                                            </button>
+                                        </div>
+                                    </div>
+                                </motion.div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>,
+                    document.body
+                )}
 
             {/* Global Frame */}
             <div className="fixed inset-0 pointer-events-none border border-[#00ff41]/20 z-[999]"></div>

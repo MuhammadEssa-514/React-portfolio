@@ -124,6 +124,8 @@ export default function Navbar() {
         return false;
     };
 
+    if (pathname?.startsWith('/vault')) return null;
+
     return (
         <>
             <nav className="fixed top-0 w-full z-50 border-b border-gray-200 dark:border-white/5 bg-white/80 dark:bg-black/80 backdrop-blur-md transition-colors duration-300">
