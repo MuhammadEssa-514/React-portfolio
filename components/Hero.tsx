@@ -1,14 +1,56 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import Image from 'next/image';
 import ParticleBackground from './ParticleBackground';
 import HackerMaskTrigger from './HackerMaskTrigger';
 import HeroTopologyGraph from './HeroTopologyGraph';
-import { Mail, Phone, Facebook, Twitter, Linkedin } from 'lucide-react';
+import { Mail, Phone, Facebook, Twitter, Linkedin, Terminal, ShieldCheck } from 'lucide-react';
+
+const HEX_CHARS = '0123456789ABCDEF#$@%';
+
+function useScrambleText(target: string, durationMs = 900) {
+    const [text, setText] = useState(target);
+
+    useEffect(() => {
+        let frame = 0;
+        const totalFrames = Math.max(12, Math.floor(durationMs / 35));
+        const timer = setInterval(() => {
+            frame++;
+            const progress = frame / totalFrames;
+            const resolvedCount = Math.floor(progress * target.length);
+            const next = target
+                .split('')
+                .map((ch, idx) => {
+                    if (ch === ' ') return ' ';
+                    if (idx < resolvedCount) return ch;
+                    return HEX_CHARS[Math.floor(Math.random() * HEX_CHARS.length)];
+                })
+                .join('');
+            setText(next);
+            if (frame >= totalFrames) {
+                setText(target);
+                clearInterval(timer);
+            }
+        }, 35);
+
+        return () => clearInterval(timer);
+    }, [target, durationMs]);
+
+    return text;
+}
 
 export default function Hero() {
+    const scrambledRole = useScrambleText('Developer', 1000);
+
+    useEffect(() => {
+        console.info(
+            '%c[SYS_LOG] :: BIOMETRIC MASK DETECTED. TRIPLE-TAP LEFT OPTIC FOR ROOT_VAULT.',
+            'color: #00ff41; background: #040b06; padding: 4px 8px; font-family: monospace; font-weight: bold;'
+        );
+    }, []);
     return (
         <section id="home" className="relative min-h-screen flex flex-col items-center justify-center overflow-visible bg-transparent px-4 sm:px-6 lg:px-8 pt-20 pb-8 md:pt-24 md:pb-10 transition-colors duration-300">
 
@@ -25,17 +67,35 @@ export default function Hero() {
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ duration: 0.6, ease: "easeOut" }}
                     >
+                        {/* Live Hacker System Strip */}
+                        <div className="inline-flex flex-wrap items-center justify-center md:justify-start gap-2.5 px-3 py-1 mb-3 rounded-md border border-primary/25 dark:border-[#00ff41]/30 bg-white/70 dark:bg-black/70 backdrop-blur-sm font-mono text-[10px] tracking-wider">
+                            <span className="flex items-center gap-1.5 text-primary dark:text-[#00ff41] font-bold">
+                                <span className="w-1.5 h-1.5 rounded-full bg-primary dark:bg-[#00ff41] animate-pulse" />
+                                SYS_ONLINE
+                            </span>
+                            <span className="text-gray-400 dark:text-gray-600">//</span>
+                            <span className="text-gray-600 dark:text-cyan-400 font-semibold">AES-256</span>
+                            <span className="text-gray-400 dark:text-gray-600">//</span>
+                            <button
+                                type="button"
+                                onClick={() => window.dispatchEvent(new Event('open-cmd-palette'))}
+                                className="flex items-center gap-1 text-gray-700 dark:text-[#00ff41]/80 hover:text-primary dark:hover:text-[#00ff41] transition-colors cursor-pointer"
+                            >
+                                <Terminal size={11} /> CTRL+M
+                            </button>
+                        </div>
+
                         {/* Intro Badge */}
-                        <div className="inline-block px-3 py-1 mb-6 sm:mb-8 border border-[var(--primary)]/30 bg-[var(--primary)]/10 backdrop-blur-sm">
+                        <div className="block w-fit mx-auto md:mx-0 px-3 py-1 mb-6 sm:mb-8 border border-[var(--primary)]/30 bg-[var(--primary)]/10 backdrop-blur-sm">
                             <h2 className="text-[var(--primary)] text-xs sm:text-sm md:text-base font-medium tracking-wider uppercase">
-                                Hi, I'm Muhammad Essa
+                                Hi, I&apos;m Muhammad Essa
                             </h2>
                         </div>
 
                         {/* Main Title */}
                         <h1 className="text-3xl sm:text-4xl md:text-4xl lg:text-6xl font-bold mb-4 sm:mb-6 leading-tight tracking-tight">
                             <span className="text-gray-900 dark:text-white transition-colors duration-300">Frontend</span>{" "}
-                            <span className="text-[var(--primary)]">Developer</span>
+                            <span className="text-[var(--primary)] font-mono">{scrambledRole}</span>
                         </h1>
 
                         {/* Description */}
@@ -101,6 +161,12 @@ export default function Hero() {
                                 className="object-contain"
                                 priority
                             />
+                        </div>
+
+                        {/* Tactical Biometric HUD Tag */}
+                        <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 z-20 px-2.5 py-0.5 rounded-full bg-black/85 border border-primary/50 dark:border-[#00ff41]/50 text-[9px] sm:text-[10px] font-mono font-bold tracking-widest text-primary dark:text-[#00ff41] flex items-center gap-1 whitespace-nowrap shadow-lg">
+                            <ShieldCheck size={11} />
+                            BIOMETRIC_ID // VERIFIED
                         </div>
                     </motion.div>
                 </div>

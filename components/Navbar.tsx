@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
 import {
     Home, User, Code2, Briefcase, Layout, Mail,
-    GraduationCap, MessageSquare, ChevronDown, Star, LogIn
+    GraduationCap, MessageSquare, ChevronDown, Star, LogIn, Terminal
 } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import ThemeSettings from './ThemeSettings';
@@ -186,6 +186,16 @@ export default function Navbar() {
                                     </div>
                                 ))}
                                 <div className="pl-4 border-l border-gray-200 dark:border-white/10 ml-2 flex items-center gap-1">
+                                    <button
+                                        onClick={() => window.dispatchEvent(new Event('open-cmd-palette'))}
+                                        title="Command Terminal (Ctrl+M)"
+                                        aria-label="Open Command Terminal"
+                                        className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-primary/30 bg-primary/5 hover:bg-primary/15 text-primary font-mono text-[11px] font-bold tracking-wider transition-all mr-1"
+                                    >
+                                        <Terminal className="w-3.5 h-3.5" />
+                                        <span>CMD</span>
+                                        <span className="text-[9px] opacity-70 border border-primary/30 px-1 rounded">⌘M</span>
+                                    </button>
                                     <ThemeSettings />
                                     <Link
                                         href="/login"
@@ -204,6 +214,14 @@ export default function Navbar() {
 
                         {/* Mobile & Small Desktop Actions */}
                         <div className="flex lg:hidden items-center gap-2">
+                            <button
+                                onClick={() => window.dispatchEvent(new Event('open-cmd-palette'))}
+                                title="Command Terminal"
+                                aria-label="Open Command Terminal"
+                                className="p-2 rounded-full bg-primary/10 text-primary hover:bg-primary/20"
+                            >
+                                <Terminal className="w-5 h-5" />
+                            </button>
                             <button onClick={() => handleAction('whatsapp')} className="p-2 rounded-full bg-green-500/10 text-green-500 hover:bg-green-500/20"><FaWhatsapp className="w-5 h-5" /></button>
                             <button onClick={() => handleAction('chat')} className="p-2 rounded-full bg-primary/10 text-primary hover:bg-primary/20"><MessageSquare className="w-5 h-5" /></button>
                             <Link

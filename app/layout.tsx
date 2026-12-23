@@ -7,6 +7,7 @@ import PageTransition from "@/components/PageTransition";
 import ScrollToTop from "@/components/ScrollToTop";
 import Navbar from "@/components/Navbar";
 import EffectsToggle from "@/components/EffectsToggle";
+import CommandPalette from "@/components/CommandPalette";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -51,6 +52,7 @@ export default function RootLayout({
         className="antialiased"
       >
         <Navbar />
+        <CommandPalette />
         <PageTransition>
           {children}
         </PageTransition>

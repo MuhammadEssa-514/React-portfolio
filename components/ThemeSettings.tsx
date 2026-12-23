@@ -8,6 +8,8 @@ const COLORS = [
     { name: 'Orange', primary: '#f97316', accent: '#ea580c' },
     { name: 'Blue', primary: '#3b82f6', accent: '#2563eb' },
     { name: 'Green', primary: '#22c55e', accent: '#16a34a' },
+    { name: 'Matrix', primary: '#00ff41', accent: '#16a34a' },
+    { name: 'Cyber', primary: '#06b6d4', accent: '#0891b2' },
     { name: 'Purple', primary: '#a855f7', accent: '#9333ea' },
     { name: 'Red', primary: '#ef4444', accent: '#dc2626' },
 ];
