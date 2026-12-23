@@ -9,15 +9,15 @@ export default function HeroTopologyGraph() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.35 }}
-            className="w-full max-w-7xl mt-8 md:mt-10 z-10"
+            className="w-full max-w-7xl mt-4 md:mt-5 z-10"
         >
-            <div className="border border-primary/25 dark:border-[#00ff41]/25 bg-white/75 dark:bg-black/75 backdrop-blur-md rounded-xl p-3 sm:p-4 shadow-lg dark:shadow-[0_0_25px_rgba(0,255,65,0.08)] relative overflow-hidden">
+            <div className="border border-primary/25 dark:border-[#00ff41]/25 bg-white/75 dark:bg-black/75 backdrop-blur-md rounded-xl p-2.5 sm:p-3 shadow-lg dark:shadow-[0_0_25px_rgba(0,255,65,0.08)] relative overflow-hidden">
                 {/* Subtle Neon Corner Ticks */}
                 <span className="absolute top-0 left-0 w-2.5 h-2.5 border-t-2 border-l-2 border-primary dark:border-[#00ff41] pointer-events-none" />
                 <span className="absolute top-0 right-0 w-2.5 h-2.5 border-t-2 border-r-2 border-primary dark:border-[#00ff41] pointer-events-none" />
 
                 {/* Header Strip */}
-                <div className="flex items-center justify-between border-b border-gray-200 dark:border-[#00ff41]/20 pb-2 mb-2.5 font-mono">
+                <div className="flex items-center justify-between border-b border-gray-200 dark:border-[#00ff41]/20 pb-1.5 mb-2 font-mono">
                     <span className="text-[10px] sm:text-xs font-black tracking-widest uppercase flex items-center gap-1.5 text-gray-800 dark:text-[#00ff41]">
                         <Zap size={13} className="text-primary dark:text-cyan-400 animate-pulse" />
                         SYSTEM_TOPOLOGY // LIVE_NETWORK_GRAPH
@@ -29,7 +29,7 @@ export default function HeroTopologyGraph() {
                 </div>
 
                 {/* Animated Cyber Topology SVG */}
-                <div className="relative h-28 sm:h-32 md:h-36 bg-gray-950/95 dark:bg-[#030906] border border-gray-800 dark:border-[#00ff41]/20 rounded-lg overflow-hidden">
+                <div className="relative h-24 sm:h-28 bg-gray-950/95 dark:bg-[#030906] border border-gray-800 dark:border-[#00ff41]/20 rounded-lg overflow-hidden">
                     <svg viewBox="0 0 800 140" preserveAspectRatio="none" className="w-full h-full">
                         {/* Cyber Grid */}
                         <path

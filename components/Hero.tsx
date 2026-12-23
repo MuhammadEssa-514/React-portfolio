@@ -51,12 +51,12 @@ export default function Hero() {
         );
     }, []);
     return (
-        <section id="home" className="relative min-h-screen flex flex-col items-center justify-center overflow-visible bg-transparent px-4 sm:px-6 lg:px-8 pt-20 pb-8 md:pt-24 md:pb-10 transition-colors duration-300">
+        <section id="home" className="relative min-h-screen flex flex-col items-center justify-center overflow-visible bg-transparent px-4 sm:px-6 lg:px-8 pt-24 pb-4 md:pt-32 md:pb-5 transition-colors duration-300">
 
-            <div className="z-10 w-full max-w-7xl flex flex-col md:flex-row items-center justify-between gap-8 lg:gap-10">
+            <div className="z-10 w-full max-w-7xl flex flex-col md:flex-row items-center justify-between gap-6 lg:gap-8">
 
                 {/* Left Column: Text Content */}
-                <div className="flex-1 text-center md:text-left mt-17 md:mt-20">
+                <div className="flex-1 text-center md:text-left mt-2 md:mt-0">
 
                     <motion.div
                         initial={{ opacity: 0, x: -50 }}
@@ -64,7 +64,7 @@ export default function Hero() {
                         transition={{ duration: 0.6, ease: "easeOut" }}
                     >
                         {/* Live Hacker System Strip */}
-                        <div className="inline-flex flex-wrap items-center justify-center md:justify-start gap-2.5 px-3 py-1 mb-3 rounded-md border border-primary/25 dark:border-[#00ff41]/30 bg-white/70 dark:bg-black/70 backdrop-blur-sm font-mono text-[10px] tracking-wider">
+                        <div className="inline-flex flex-wrap items-center justify-center md:justify-start gap-2 px-2.5 py-0.5 mb-2.5 rounded-md border border-primary/25 dark:border-[#00ff41]/30 bg-white/70 dark:bg-black/70 backdrop-blur-sm font-mono text-[10px] tracking-wider">
                             <span className="flex items-center gap-1.5 text-primary dark:text-[#00ff41] font-bold">
                                 <span className="w-1.5 h-1.5 rounded-full bg-primary dark:bg-[#00ff41] animate-pulse" />
                                 SYS_ONLINE
@@ -77,47 +77,47 @@ export default function Hero() {
                                 onClick={() => window.dispatchEvent(new Event('open-cmd-palette'))}
                                 className="flex items-center gap-1 text-gray-700 dark:text-[#00ff41]/80 hover:text-primary dark:hover:text-[#00ff41] transition-colors cursor-pointer"
                             >
-                                <Terminal size={11} /> CTRL+M
+                                <Terminal size={10} /> CTRL+M
                             </button>
                         </div>
 
                         {/* Intro Badge */}
-                        <div className="block w-fit mx-auto md:mx-0 px-3 py-1 mb-6 sm:mb-8 border border-[var(--primary)]/30 bg-[var(--primary)]/10 backdrop-blur-sm">
-                            <h2 className="text-[var(--primary)] text-xs sm:text-sm md:text-base font-medium tracking-wider uppercase">
+                        <div className="block w-fit mx-auto md:mx-0 px-2.5 py-0.5 mb-3 border border-[var(--primary)]/30 bg-[var(--primary)]/10 backdrop-blur-sm rounded-sm">
+                            <h2 className="text-[var(--primary)] font-mono text-[11px] sm:text-xs font-semibold tracking-widest uppercase">
                                 Hi, I&apos;m Muhammad Essa
                             </h2>
                         </div>
 
                         {/* Main Title */}
-                        <h1 className="text-3xl sm:text-4xl md:text-4xl lg:text-6xl font-bold mb-4 sm:mb-6 leading-tight tracking-tight">
+                        <h1 className="font-sans text-2xl sm:text-3xl md:text-4xl lg:text-[2.75rem] font-extrabold mb-3 leading-tight tracking-tight">
                             <span className="text-gray-900 dark:text-white transition-colors duration-300">Frontend</span>{" "}
                             <span className="text-[var(--primary)] font-mono">{scrambledRole}</span>
                         </h1>
 
                         {/* Description */}
-                        <p className="text-gray-600 dark:text-gray-400 text-sm sm:text-base md:text-lg mb-6 sm:mb-8 max-w-md md:max-w-lg mx-auto md:mx-0 leading-relaxed transition-colors duration-300">
-                            I specialize in building exceptional digital experiences. Currently focusing on accessible, human-centered products at <span className="text-gray-900 dark:text-white font-medium transition-colors duration-300">North Aims Technology</span>.
+                        <p className="font-sans text-gray-600 dark:text-gray-400 text-xs sm:text-sm md:text-[15px] mb-4 max-w-md mx-auto md:mx-0 leading-relaxed transition-colors duration-300">
+                            I specialize in building exceptional digital experiences. Currently focusing on accessible, human-centered products at <span className="text-gray-900 dark:text-white font-semibold transition-colors duration-300">North Aims Technology</span>.
                         </p>
 
                         {/* CTA Buttons */}
-                        <div className="flex flex-wrap justify-center md:justify-start gap-3 sm:gap-4 mb-6 sm:mb-8">
-                            <Link href="#contact" className="px-6 sm:px-8 py-2.5 sm:py-3 bg-[var(--primary)] text-white text-sm sm:text-base font-semibold rounded-full hover:bg-[var(--accent)] transition-all duration-300 shadow-lg shadow-[var(--primary)]/20 hover:shadow-[var(--primary)]/40 hover:-translate-y-0.5">
+                        <div className="flex flex-wrap justify-center md:justify-start gap-3 mb-4">
+                            <Link href="#contact" className="px-5 py-2 bg-[var(--primary)] text-white text-xs sm:text-sm font-semibold rounded-full hover:bg-[var(--accent)] transition-all duration-300 shadow-lg shadow-[var(--primary)]/20 hover:shadow-[var(--primary)]/40 hover:-translate-y-0.5">
                                 Contact Me
                             </Link>
-                            <a href="/cv.pdf" target="_blank" className="px-6 sm:px-8 py-2.5 sm:py-3 border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 text-sm sm:text-base font-semibold rounded-full hover:border-[var(--primary)] hover:text-[var(--primary)] transition-all duration-300 hover:-translate-y-0.5">
+                            <a href="/cv.pdf" target="_blank" className="px-5 py-2 border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 text-xs sm:text-sm font-semibold rounded-full hover:border-[var(--primary)] hover:text-[var(--primary)] transition-all duration-300 hover:-translate-y-0.5">
                                 View Resume
                             </a>
                         </div>
 
                         {/* Social Icons */}
-                        <div className="flex justify-center md:justify-start gap-3 sm:gap-4">
+                        <div className="flex justify-center md:justify-start gap-2.5">
                             {[{ Icon: Facebook, href: '#' }, { Icon: Twitter, href: '#' }, { Icon: Linkedin, href: 'https://www.linkedin.com/public-profile/settings?trk=d_flagship3_profile_self_view_public_profile' }].map(({ Icon, href }, index) => (
                                 <Link
                                     key={index}
                                     href={href}
-                                    className="w-8 h-8 sm:w-10 sm:h-10 bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-800 rounded-full flex items-center justify-center text-gray-600 dark:text-gray-400 hover:border-[var(--primary)] hover:text-[var(--primary)] hover:bg-[var(--primary)]/10 transition-all duration-300"
+                                    className="w-8 h-8 bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-800 rounded-full flex items-center justify-center text-gray-600 dark:text-gray-400 hover:border-[var(--primary)] hover:text-[var(--primary)] hover:bg-[var(--primary)]/10 transition-all duration-300"
                                 >
-                                    <Icon size={20} className="sm:size-8" />
+                                    <Icon size={15} />
                                 </Link>
                             ))}
                         </div>
@@ -128,12 +128,12 @@ export default function Hero() {
                 <HackerMaskTrigger />
 
                 {/* Right Column: Profile Image */}
-                <div className="flex-1 flex justify-center md:justify-end relative mt-6 md:mr-4">
+                <div className="flex-1 flex justify-center md:justify-end relative mt-6 md:mt-2 md:mr-2">
                     <motion.div
                         initial={{ opacity: 0, scale: 0.8 }}
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ duration: 0.8 }}
-                        className="relative w-56 sm:w-64 md:w-80 lg:w-[400px] h-56 sm:h-64 md:h-80 lg:h-[400px] group"
+                        className="relative w-44 h-44 sm:w-52 sm:h-52 md:w-60 md:h-60 lg:w-[244px] lg:h-[244px] group"
                     >
                         {/* Concentric Rings */}
                         <div className="absolute inset-0 rounded-full border-4 border-[var(--primary)] shadow-2xl shadow-[var(--primary)]/50"></div>

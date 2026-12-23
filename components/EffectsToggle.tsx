@@ -23,7 +23,7 @@ export default function EffectsToggle() {
     <button
       onClick={toggle}
       aria-pressed={enabled}
-      className="fixed bottom-4 left-4 z-50 bg-black/60 text-white text-xs px-3 py-2 rounded-md backdrop-blur-sm"
+      className="fixed bottom-3 left-3 z-50 bg-black/75 border border-white/10 text-white/80 hover:text-white font-mono text-[10px] px-2.5 py-1 rounded-md backdrop-blur-sm opacity-75 hover:opacity-100 transition-opacity"
       title="Toggle visual effects (may impact performance)">
       {enabled ? 'Effects: ON — click to disable' : 'Effects: OFF — click to enable'}
     </button>
