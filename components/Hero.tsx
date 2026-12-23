@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import Image from 'next/image';
-import ParticleBackground from './ParticleBackground';
 import HackerMaskTrigger from './HackerMaskTrigger';
 import HeroTopologyGraph from './HeroTopologyGraph';
 import { Mail, Phone, Facebook, Twitter, Linkedin, Terminal, ShieldCheck } from 'lucide-react';
@@ -53,9 +52,6 @@ export default function Hero() {
     }, []);
     return (
         <section id="home" className="relative min-h-screen flex flex-col items-center justify-center overflow-visible bg-transparent px-4 sm:px-6 lg:px-8 pt-20 pb-8 md:pt-24 md:pb-10 transition-colors duration-300">
-
-            {/* Particle Background */}
-            <ParticleBackground />
 
             <div className="z-10 w-full max-w-7xl flex flex-col md:flex-row items-center justify-between gap-8 lg:gap-10">
 

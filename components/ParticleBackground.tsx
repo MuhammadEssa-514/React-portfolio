@@ -13,19 +13,14 @@ export default function AggressiveFireParticles() {
 
     useEffect(() => {
         if (typeof window === 'undefined') return;
-        const forceEnable = localStorage.getItem('forceEnableEffects') === '1';
-        const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const saveData = (navigator as any).connection && (navigator as any).connection.saveData;
-        const deviceMemory = (navigator as any).deviceMemory || 4;
-        const smallScreen = window.innerWidth < 768;
-        // Allow explicit user override
-        if (forceEnable) {
-            const t = setTimeout(() => setEnabled(true), 200);
-            return () => clearTimeout(t);
+        const stored = localStorage.getItem('forceEnableEffects');
+        if (stored === '0') {
+            setEnabled(false);
+            return;
         }
-        // Only enable on non-small screens, when user hasn't asked to reduce motion/data and device has >=~2GB
-        if (!prefersReduced && !saveData && deviceMemory > 1.5 && !smallScreen) {
-            const t = setTimeout(() => setEnabled(true), 300);
+        const saveData = (navigator as any).connection && (navigator as any).connection.saveData;
+        if (stored === '1' || !saveData) {
+            const t = setTimeout(() => setEnabled(true), 150);
             return () => clearTimeout(t);
         }
         setEnabled(false);

@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 
 export default function EffectsToggle() {
-  const [enabled, setEnabled] = useState<boolean>(() => typeof window !== 'undefined' && localStorage.getItem('forceEnableEffects') === '1');
+  const [enabled, setEnabled] = useState<boolean>(() => typeof window === 'undefined' || localStorage.getItem('forceEnableEffects') !== '0');
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    setEnabled(localStorage.getItem('forceEnableEffects') === '1');
+    setEnabled(localStorage.getItem('forceEnableEffects') !== '0');
   }, []);
 
   const toggle = () => {
