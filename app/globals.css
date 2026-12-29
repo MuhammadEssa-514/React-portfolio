@@ -120,3 +120,51 @@ body {
   background-size: 300% 300%;
   animation: gradient 8s ease infinite;
 }
+
+.vault-scroll {
+  color-scheme: dark;
+}
+
+.vault-scroll::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.vault-scroll::-webkit-scrollbar-track {
+  background: #020604;
+  border-left: 1px solid rgba(0, 255, 65, 0.15);
+}
+
+.vault-scroll::-webkit-scrollbar-thumb {
+  background: rgba(0, 255, 65, 0.45);
+  border-radius: 2px;
+}
+
+.vault-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 255, 65, 0.85);
+}
+
+.vault-dossier {
+  background-image:
+    linear-gradient(to right, rgba(0, 255, 65, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 255, 65, 0.04) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.vault-dossier .opacity-50,
+.vault-dossier .opacity-60 {
+  opacity: 1 !important;
+  color: rgba(34, 211, 238, 0.82);
+  letter-spacing: 0.1em;
+}
+
+.vault-dossier h3 {
+  text-shadow: 0 0 12px rgba(0, 255, 65, 0.45);
+  letter-spacing: 0.12em;
+}
+
+.vault-dossier table th {
+  color: #22d3ee;
+  letter-spacing: 0.12em;
+  font-size: 11px;
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquare, X, Send } from 'lucide-react';
 import Image from 'next/image';
@@ -48,6 +49,7 @@ function BotMessage({ text }: { text: string }) {
 }
 
 export default function FloatingControls() {
+    const pathname = usePathname();
     const [isOpen, setIsOpen] = useState(false);
     const [messages, setMessages] = useState<Message[]>([
         {
@@ -120,6 +122,8 @@ export default function FloatingControls() {
     };
 
     const handleSendMessage = () => sendMessage(inputValue);
+
+    if (pathname?.startsWith('/vault')) return null;
 
     return (
         <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3 pointer-events-none">

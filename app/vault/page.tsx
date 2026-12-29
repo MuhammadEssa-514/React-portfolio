@@ -131,13 +131,13 @@ export default function VaultDashboard() {
     }, []);
 
     useEffect(() => {
-        if (!showKillModal) return;
+        if (!showKillModal && !previewFile) return;
         const prevOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         return () => {
             document.body.style.overflow = prevOverflow;
         };
-    }, [showKillModal]);
+    }, [showKillModal, previewFile]);
 
     // Boot Sequence Effect
     useEffect(() => {
@@ -1081,245 +1081,289 @@ export default function VaultDashboard() {
                 </div>
             </main>
 
-            {/* In-Page Preview Portal */}
-            <AnimatePresence>
-                {previewFile && (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-8 bg-black/90 backdrop-blur-sm"
-                    >
-                        <motion.div
-                            initial={{ scale: 0.92, y: 16 }}
-                            animate={{ scale: 1, y: 0 }}
-                            exit={{ scale: 0.92, y: 16 }}
-                            className="relative w-full max-w-5xl max-h-[90vh] bg-black border-2 border-[#00ff41] shadow-[0_0_80px_rgba(0,255,65,0.2)] flex flex-col"
-                        >
-                            <div className="flex items-center justify-between p-3 sm:p-4 border-b border-[#00ff41]/30 bg-[#00ff41]/5">
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                    <div className="w-2 h-2 bg-red-500 animate-pulse shrink-0"></div>
-                                    <h3 className="text-xs sm:text-sm font-black uppercase tracking-widest truncate">
-                                        DECRYPTING: {previewFile.name}
-                                    </h3>
-                                </div>
-                                <button
-                                    onClick={() => setPreviewFile(null)}
-                                    className="p-1.5 sm:p-2 hover:bg-[#00ff41] hover:text-black transition-all border border-[#00ff41]/30 cursor-pointer"
+            {/* In-Page Preview Portal (Portaled to document.body so it ALWAYS centers in viewport) */}
+            {portalReady &&
+                createPortal(
+                    <AnimatePresence>
+                        {previewFile && (
+                            <motion.div
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                onClick={() => setPreviewFile(null)}
+                                className="vault-root fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-6 bg-black/90 backdrop-blur-sm text-[#00ff41] font-mono"
+                            >
+                                <motion.div
+                                    initial={{ scale: 0.92, y: 16 }}
+                                    animate={{ scale: 1, y: 0 }}
+                                    exit={{ scale: 0.92, y: 16 }}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="relative w-full max-w-4xl max-h-[88vh] bg-[#020604] border border-[#00ff41]/75 shadow-[0_0_80px_rgba(0,255,65,0.22)] flex flex-col text-[#00ff41] overflow-hidden"
                                 >
-                                    <X size={18} />
-                                </button>
-                            </div>
+                                    {/* Corner HUD Brackets */}
+                                    <span className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-[#00ff41] z-20 pointer-events-none" />
+                                    <span className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-[#00ff41] z-20 pointer-events-none" />
+                                    <span className="absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-[#00ff41] z-20 pointer-events-none" />
+                                    <span className="absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-[#00ff41] z-20 pointer-events-none" />
 
-                            <div className="flex-1 overflow-auto bg-black p-4 sm:p-6 relative">
-                                <div className="relative z-10 max-w-4xl mx-auto">
-                                    {previewFile.fileName === 'cnic_front.jpg' && (
-                                        <div className="border border-[#00ff41]/30 bg-black/80 p-4 sm:p-6 space-y-4">
-                                            <h3 className="text-base sm:text-lg font-black text-[#00ff41] mb-4 border-b border-[#00ff41]/20 pb-2">CNIC_FRONT_DATA</h3>
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
-                                                <div><span className="opacity-50">NAME:</span> <span className="font-bold">{personalData.identity.cnic.fullName}</span></div>
-                                                <div><span className="opacity-50">FATHER_NAME:</span> <span className="font-bold">{personalData.identity.cnic.fatherName}</span></div>
-                                                <div><span className="opacity-50">CNIC_NO:</span> <span className="font-bold">{personalData.identity.cnic.cnicNumber}</span></div>
-                                                <div><span className="opacity-50">DOB:</span> <span className="font-bold">{personalData.identity.cnic.dateOfBirth}</span></div>
-                                                <div><span className="opacity-50">ISSUE_DATE:</span> <span className="font-bold">{personalData.identity.cnic.dateOfIssue}</span></div>
-                                                <div><span className="opacity-50">EXPIRY:</span> <span className="font-bold">{personalData.identity.cnic.expiryDate}</span></div>
-                                            </div>
+                                    {/* CRT Scanlines */}
+                                    <div
+                                        className="pointer-events-none absolute inset-0 z-10 opacity-[0.045]"
+                                        style={{
+                                            backgroundImage: 'repeating-linear-gradient(0deg, #00ff41 0px, #00ff41 1px, transparent 1px, transparent 3px)',
+                                        }}
+                                    />
+
+                                    {/* Terminal Header Bar */}
+                                    <div className="relative z-20 flex items-center justify-between px-3 sm:px-4 py-2.5 border-b border-[#00ff41]/30 bg-[#041109] shrink-0 gap-2">
+                                        <div className="flex items-center gap-2.5 min-w-0">
+                                            <span className="w-2 h-2 rounded-full bg-red-500 animate-ping shrink-0" />
+                                            <span className="text-[11px] sm:text-xs font-black tracking-wider truncate text-[#00ff41]">
+                                                root@phantom-c2:~/decrypt --file=&quot;{previewFile.fileName}&quot;
+                                            </span>
                                         </div>
-                                    )}
-
-                                    {previewFile.fileName === 'cnic_back.jpg' && (
-                                        <div className="border border-[#00ff41]/30 bg-black/80 p-4 sm:p-6 space-y-4">
-                                            <h3 className="text-base sm:text-lg font-black text-[#00ff41] mb-4 border-b border-[#00ff41]/20 pb-2">CNIC_BACK_DATA</h3>
-                                            <div className="text-xs sm:text-sm">
-                                                <span className="opacity-50">ADDRESS:</span>
-                                                <p className="font-bold mt-2">{personalData.identity.cnic.address}</p>
-                                            </div>
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            <button
+                                                onClick={() => handleDownload(previewFile.fileName)}
+                                                className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-bold border border-cyan-400/50 text-cyan-400 hover:bg-cyan-400 hover:text-black transition-all uppercase cursor-pointer"
+                                            >
+                                                <Download size={12} />
+                                                <span>[ EXTRACT ]</span>
+                                            </button>
+                                            <button
+                                                onClick={() => setPreviewFile(null)}
+                                                className="p-1.5 text-[#00ff41] hover:bg-[#00ff41] hover:text-black transition-all border border-[#00ff41]/40 cursor-pointer"
+                                                aria-label="Close preview"
+                                            >
+                                                <X size={16} />
+                                            </button>
                                         </div>
-                                    )}
+                                    </div>
 
-                                    {previewFile.fileName === 'domicile.jpg' && (
-                                        <div className="border border-[#00ff41]/30 bg-black/80 p-4 sm:p-6 space-y-4">
-                                            <h3 className="text-base sm:text-lg font-black text-[#00ff41] mb-4 border-b border-[#00ff41]/20 pb-2">DOMICILE_CERTIFICATE</h3>
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
-                                                <div><span className="opacity-50">NAME:</span> <span className="font-bold">{personalData.identity.domicile.name}</span></div>
-                                                <div><span className="opacity-50">FATHER_NAME:</span> <span className="font-bold">{personalData.identity.domicile.fatherName}</span></div>
-                                                <div><span className="opacity-50">DISTRICT:</span> <span className="font-bold">{personalData.identity.domicile.district}</span></div>
-                                                <div><span className="opacity-50">ISSUE_DATE:</span> <span className="font-bold">{personalData.identity.domicile.dateOfIssue}</span></div>
-                                            </div>
+                                    {/* Classification & Hash Telemetry Strip */}
+                                    <div className="relative z-20 px-4 py-1.5 bg-black/95 border-b border-[#00ff41]/20 text-[9px] sm:text-[10px] flex flex-wrap items-center justify-between gap-2 shrink-0">
+                                        <span className="text-red-400 font-bold tracking-widest">
+                                            [TOP_SECRET // EYES_ONLY]
+                                        </span>
+                                        <span className="text-cyan-400/85">
+                                            PAYLOAD_ID: 0x{previewFile.id.padStart(4, '0')} // {previewFile.size}
+                                        </span>
+                                        <span className="hidden sm:inline text-[#00ff41]/80">
+                                            CRC32: 0x9F4A8E21 // VERIFIED
+                                        </span>
+                                    </div>
+
+                                    <div className="flex-1 overflow-auto vault-scroll vault-dossier bg-[#020503] p-4 sm:p-6 relative text-[#00ff41]">
+                                        <div className="relative z-10 max-w-4xl mx-auto">
+                                            {previewFile.fileName === 'cnic_front.jpg' && (
+                                                <div className="border border-[#00ff41]/30 bg-black/80 p-4 sm:p-6 space-y-4">
+                                                    <h3 className="text-base sm:text-lg font-black text-[#00ff41] mb-4 border-b border-[#00ff41]/20 pb-2">CNIC_FRONT_DATA</h3>
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+                                                        <div><span className="opacity-50">NAME:</span> <span className="font-bold">{personalData.identity.cnic.fullName}</span></div>
+                                                        <div><span className="opacity-50">FATHER_NAME:</span> <span className="font-bold">{personalData.identity.cnic.fatherName}</span></div>
+                                                        <div><span className="opacity-50">CNIC_NO:</span> <span className="font-bold">{personalData.identity.cnic.cnicNumber}</span></div>
+                                                        <div><span className="opacity-50">DOB:</span> <span className="font-bold">{personalData.identity.cnic.dateOfBirth}</span></div>
+                                                        <div><span className="opacity-50">ISSUE_DATE:</span> <span className="font-bold">{personalData.identity.cnic.dateOfIssue}</span></div>
+                                                        <div><span className="opacity-50">EXPIRY:</span> <span className="font-bold">{personalData.identity.cnic.expiryDate}</span></div>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {previewFile.fileName === 'cnic_back.jpg' && (
+                                                <div className="border border-[#00ff41]/30 bg-black/80 p-4 sm:p-6 space-y-4">
+                                                    <h3 className="text-base sm:text-lg font-black text-[#00ff41] mb-4 border-b border-[#00ff41]/20 pb-2">CNIC_BACK_DATA</h3>
+                                                    <div className="text-xs sm:text-sm">
+                                                        <span className="opacity-50">ADDRESS:</span>
+                                                        <p className="font-bold mt-2">{personalData.identity.cnic.address}</p>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {previewFile.fileName === 'domicile.jpg' && (
+                                                <div className="border border-[#00ff41]/30 bg-black/80 p-4 sm:p-6 space-y-4">
+                                                    <h3 className="text-base sm:text-lg font-black text-[#00ff41] mb-4 border-b border-[#00ff41]/20 pb-2">DOMICILE_CERTIFICATE</h3>
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+                                                        <div><span className="opacity-50">NAME:</span> <span className="font-bold">{personalData.identity.domicile.name}</span></div>
+                                                        <div><span className="opacity-50">FATHER_NAME:</span> <span className="font-bold">{personalData.identity.domicile.fatherName}</span></div>
+                                                        <div><span className="opacity-50">DISTRICT:</span> <span className="font-bold">{personalData.identity.domicile.district}</span></div>
+                                                        <div><span className="opacity-50">ISSUE_DATE:</span> <span className="font-bold">{personalData.identity.domicile.dateOfIssue}</span></div>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {previewFile.fileName === 'matric_marksheet.jpg' && (
+                                                <div className="border-2 border-[#00ff41]/40 bg-black/90 p-4 sm:p-8 space-y-6 max-w-3xl mx-auto">
+                                                    <div className="text-center border-b-2 border-[#00ff41]/30 pb-4">
+                                                        <h3 className="text-lg sm:text-2xl font-black text-[#00ff41] mb-2">SECONDARY SCHOOL CERTIFICATE</h3>
+                                                        <p className="text-xs opacity-60">MATRIC EXAMINATION MARKSHEET</p>
+                                                    </div>
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                                                        <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">NAME</span><span className="font-bold">{personalData.education.matricMarksheet.studentName}</span></div>
+                                                        <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">ROLL NUMBER</span><span className="font-bold">{personalData.education.matricMarksheet.rollNumber}</span></div>
+                                                        <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">BOARD</span><span className="font-bold">{personalData.education.matricMarksheet.board}</span></div>
+                                                        <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">YEAR</span><span className="font-bold">{personalData.education.matricMarksheet.year}</span></div>
+                                                    </div>
+                                                    <div className="border border-[#00ff41]/30 overflow-x-auto">
+                                                        <table className="w-full text-xs sm:text-sm">
+                                                            <thead>
+                                                                <tr className="bg-[#00ff41]/10 border-b-2 border-[#00ff41]/30">
+                                                                    <th className="text-left py-2.5 px-3 font-black">SUBJECT</th>
+                                                                    <th className="text-center py-2.5 px-3 font-black">MAX</th>
+                                                                    <th className="text-center py-2.5 px-3 font-black">OBTAINED</th>
+                                                                    <th className="text-center py-2.5 px-3 font-black">GRADE</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                {personalData.education.matricMarksheet.subjects.map((sub: any, i: number) => (
+                                                                    <tr key={i} className="border-b border-[#00ff41]/10 hover:bg-[#00ff41]/5">
+                                                                        <td className="py-2.5 px-3">{sub.name}</td>
+                                                                        <td className="text-center py-2.5 px-3 opacity-70">{sub.totalMarks}</td>
+                                                                        <td className="text-center py-2.5 px-3 font-bold">{sub.obtainedMarks}</td>
+                                                                        <td className="text-center py-2.5 px-3"><span className="px-2 py-0.5 bg-[#00ff41]/20 text-[#00ff41] font-bold">{sub.grade}</span></td>
+                                                                    </tr>
+                                                                ))}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                    <div className="grid grid-cols-3 gap-3 pt-4 border-t-2 border-[#00ff41]/30">
+                                                        <div className="text-center p-3 bg-[#00ff41]/5 border border-[#00ff41]/20"><span className="text-[10px] opacity-50 block mb-1">TOTAL</span><span className="text-base sm:text-xl font-black">{personalData.education.matricMarksheet.totalMarks}</span></div>
+                                                        <div className="text-center p-3 bg-[#00ff41]/5 border border-[#00ff41]/20"><span className="text-[10px] opacity-50 block mb-1">PERCENT</span><span className="text-base sm:text-xl font-black text-[#00ff41]">{personalData.education.matricMarksheet.percentage}</span></div>
+                                                        <div className="text-center p-3 bg-[#00ff41]/10 border-2 border-[#00ff41]/40"><span className="text-[10px] opacity-50 block mb-1">GRADE</span><span className="text-lg sm:text-2xl font-black text-[#00ff41]">{personalData.education.matricMarksheet.grade}</span></div>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {previewFile.fileName === 'fsc_marksheet.jpg' && (
+                                                <div className="border-2 border-[#00ff41]/40 bg-black/90 p-4 sm:p-8 space-y-6 max-w-3xl mx-auto">
+                                                    <div className="text-center border-b-2 border-[#00ff41]/30 pb-4">
+                                                        <h3 className="text-lg sm:text-2xl font-black text-[#00ff41] mb-2">HIGHER SECONDARY SCHOOL CERTIFICATE</h3>
+                                                        <p className="text-xs opacity-60">FSC EXAMINATION MARKSHEET</p>
+                                                    </div>
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                                                        <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">NAME</span><span className="font-bold">{personalData.education.fscMarksheet.studentName}</span></div>
+                                                        <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">ROLL NUMBER</span><span className="font-bold">{personalData.education.fscMarksheet.rollNumber}</span></div>
+                                                        <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">BOARD</span><span className="font-bold">{personalData.education.fscMarksheet.board}</span></div>
+                                                        <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">GROUP</span><span className="font-bold">{personalData.education.fscMarksheet.group}</span></div>
+                                                    </div>
+                                                    <div className="border border-[#00ff41]/30 overflow-x-auto">
+                                                        <table className="w-full text-xs sm:text-sm">
+                                                            <thead>
+                                                                <tr className="bg-[#00ff41]/10 border-b-2 border-[#00ff41]/30">
+                                                                    <th className="text-left py-2.5 px-3 font-black">SUBJECT</th>
+                                                                    <th className="text-center py-2.5 px-3 font-black">MAX</th>
+                                                                    <th className="text-center py-2.5 px-3 font-black">OBTAINED</th>
+                                                                    <th className="text-center py-2.5 px-3 font-black">GRADE</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                {personalData.education.fscMarksheet.subjects.map((sub: any, i: number) => (
+                                                                    <tr key={i} className="border-b border-[#00ff41]/10 hover:bg-[#00ff41]/5">
+                                                                        <td className="py-2.5 px-3">{sub.name}</td>
+                                                                        <td className="text-center py-2.5 px-3 opacity-70">{sub.totalMarks}</td>
+                                                                        <td className="text-center py-2.5 px-3 font-bold">{sub.obtainedMarks}</td>
+                                                                        <td className="text-center py-2.5 px-3"><span className="px-2 py-0.5 bg-[#00ff41]/20 text-[#00ff41] font-bold">{sub.grade}</span></td>
+                                                                    </tr>
+                                                                ))}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                    <div className="grid grid-cols-3 gap-3 pt-4 border-t-2 border-[#00ff41]/30">
+                                                        <div className="text-center p-3 bg-[#00ff41]/5 border border-[#00ff41]/20"><span className="text-[10px] opacity-50 block mb-1">TOTAL</span><span className="text-base sm:text-xl font-black">{personalData.education.fscMarksheet.totalMarks}</span></div>
+                                                        <div className="text-center p-3 bg-[#00ff41]/5 border border-[#00ff41]/20"><span className="text-[10px] opacity-50 block mb-1">PERCENT</span><span className="text-base sm:text-xl font-black text-[#00ff41]">{personalData.education.fscMarksheet.percentage}</span></div>
+                                                        <div className="text-center p-3 bg-[#00ff41]/10 border-2 border-[#00ff41]/40"><span className="text-[10px] opacity-50 block mb-1">GRADE</span><span className="text-lg sm:text-2xl font-black text-[#00ff41]">{personalData.education.fscMarksheet.grade}</span></div>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {previewFile.fileName === 'adcs_degree.jpg' && (
+                                                <div className="border border-[#00ff41]/30 bg-black/80 p-4 sm:p-6 space-y-4">
+                                                    <h3 className="text-base sm:text-lg font-black text-[#00ff41] mb-4 border-b border-[#00ff41]/20 pb-2">ADCS_DEGREE</h3>
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+                                                        <div><span className="opacity-50">NAME:</span> <span className="font-bold">{personalData.education.adcs.studentName}</span></div>
+                                                        <div><span className="opacity-50">REG_NO:</span> <span className="font-bold">{personalData.education.adcs.registrationNumber}</span></div>
+                                                        <div><span className="opacity-50">PROGRAM:</span> <span className="font-bold">{personalData.education.adcs.program}</span></div>
+                                                        <div><span className="opacity-50">CGPA:</span> <span className="font-bold text-[#00ff41]">{personalData.education.adcs.cgpa}</span></div>
+                                                        <div><span className="opacity-50">INSTITUTION:</span> <span className="font-bold">{personalData.education.adcs.institution}</span></div>
+                                                        <div><span className="opacity-50">YEAR:</span> <span className="font-bold">{personalData.education.adcs.year}</span></div>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {previewFile.fileName === 'matric_degree.jpg' && (
+                                                <div className="border-2 border-[#00ff41]/40 bg-black/90 p-5 sm:p-8 max-w-2xl mx-auto text-center space-y-5">
+                                                    <div className="border-b-2 border-[#00ff41]/30 pb-4">
+                                                        <h3 className="text-xl sm:text-3xl font-black text-[#00ff41] mb-2">DEGREE CERTIFICATE</h3>
+                                                        <p className="text-xs opacity-60">SECONDARY SCHOOL CERTIFICATE</p>
+                                                    </div>
+                                                    <div><p className="text-xs opacity-50 mb-1">This is to certify that</p><p className="text-xl sm:text-2xl font-black text-[#00ff41]">{personalData.education.matricDegree.studentName}</p></div>
+                                                    <div><p className="text-xs opacity-50 mb-1">Son/Daughter of</p><p className="text-lg font-bold">{personalData.education.matricDegree.fatherName}</p></div>
+                                                    <p className="text-sm font-bold">{personalData.education.matricDegree.examination}</p>
+                                                    <div className="grid grid-cols-2 gap-4 py-4 border-y border-[#00ff41]/20">
+                                                        <div><span className="text-xs opacity-50 block">ROLL NUMBER</span><span className="font-bold">{personalData.education.matricDegree.rollNumber}</span></div>
+                                                        <div><span className="text-xs opacity-50 block">YEAR</span><span className="font-bold">{personalData.education.matricDegree.year}</span></div>
+                                                    </div>
+                                                    <div><p className="text-xs opacity-50 mb-1">GRADE OBTAINED</p><p className="text-2xl sm:text-3xl font-black text-[#00ff41]">{personalData.education.matricDegree.grade}</p></div>
+                                                    <div className="text-xs opacity-40"><p>{personalData.education.matricDegree.board}</p><p className="mt-1">Issued: {personalData.education.matricDegree.dateOfIssue}</p></div>
+                                                </div>
+                                            )}
+
+                                            {previewFile.fileName === 'fsc_degree.jpg' && (
+                                                <div className="border-2 border-[#00ff41]/40 bg-black/90 p-5 sm:p-8 max-w-2xl mx-auto text-center space-y-5">
+                                                    <div className="border-b-2 border-[#00ff41]/30 pb-4">
+                                                        <h3 className="text-xl sm:text-3xl font-black text-[#00ff41] mb-2">DEGREE CERTIFICATE</h3>
+                                                        <p className="text-xs opacity-60">HIGHER SECONDARY SCHOOL CERTIFICATE</p>
+                                                    </div>
+                                                    <div><p className="text-xs opacity-50 mb-1">This is to certify that</p><p className="text-xl sm:text-2xl font-black text-[#00ff41]">{personalData.education.fscDegree.studentName}</p></div>
+                                                    <div><p className="text-xs opacity-50 mb-1">Son/Daughter of</p><p className="text-lg font-bold">{personalData.education.fscDegree.fatherName}</p></div>
+                                                    <div><p className="text-sm font-bold">{personalData.education.fscDegree.examination}</p><p className="text-xs opacity-70 mt-1">Group: {personalData.education.fscDegree.group}</p></div>
+                                                    <div className="grid grid-cols-2 gap-4 py-4 border-y border-[#00ff41]/20">
+                                                        <div><span className="text-xs opacity-50 block">ROLL NUMBER</span><span className="font-bold">{personalData.education.fscDegree.rollNumber}</span></div>
+                                                        <div><span className="text-xs opacity-50 block">YEAR</span><span className="font-bold">{personalData.education.fscDegree.year}</span></div>
+                                                    </div>
+                                                    <div><p className="text-xs opacity-50 mb-1">GRADE OBTAINED</p><p className="text-2xl sm:text-3xl font-black text-[#00ff41]">{personalData.education.fscDegree.grade}</p></div>
+                                                    <div className="text-xs opacity-40"><p>{personalData.education.fscDegree.board}</p><p className="mt-1">Issued: {personalData.education.fscDegree.dateOfIssue}</p></div>
+                                                </div>
+                                            )}
+
+                                            {previewFile.fileName === 'APScharacterCertificate.jpg' && (
+                                                <div className="border border-[#00ff41]/30 bg-black/80 p-4 sm:p-6 space-y-4">
+                                                    <h3 className="text-base sm:text-lg font-black text-[#00ff41] mb-4 border-b border-[#00ff41]/20 pb-2">CHARACTER_CERTIFICATE</h3>
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+                                                        <div><span className="opacity-50">NAME:</span> <span className="font-bold">{personalData.education.apsCharacter.studentName}</span></div>
+                                                        <div><span className="opacity-50">FATHER_NAME:</span> <span className="font-bold">{personalData.education.apsCharacter.fatherName}</span></div>
+                                                        <div className="sm:col-span-2"><span className="opacity-50">SCHOOL:</span> <span className="font-bold">{personalData.education.apsCharacter.school}</span></div>
+                                                        <div><span className="opacity-50">LOCATION:</span> <span className="font-bold">{personalData.education.apsCharacter.location}</span></div>
+                                                        <div><span className="opacity-50">PERIOD:</span> <span className="font-bold">{personalData.education.apsCharacter.period}</span></div>
+                                                        <div><span className="opacity-50">CONDUCT:</span> <span className="font-bold text-[#00ff41]">{personalData.education.apsCharacter.conduct}</span></div>
+                                                        <div><span className="opacity-50">CHARACTER:</span> <span className="font-bold text-[#00ff41]">{personalData.education.apsCharacter.character}</span></div>
+                                                        <div><span className="opacity-50">PRINCIPAL:</span> <span className="font-bold">{personalData.education.apsCharacter.principalName}</span></div>
+                                                        <div><span className="opacity-50">ISSUE_DATE:</span> <span className="font-bold">{personalData.education.apsCharacter.dateOfIssue}</span></div>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {['kiuAdmissionFeeSlip.jpg', 'kiuAdmissionSlipChalan.jpg', '70tyBikeDoc.jpg'].includes(previewFile.fileName) && (
+                                                <div className="flex items-center justify-center p-2 sm:p-4">
+                                                    <img
+                                                        src={`/api/vault/files/${previewFile.fileName}`}
+                                                        alt={previewFile.name}
+                                                        className="max-w-full max-h-[75vh] object-contain border border-[#00ff41]/25 shadow-[0_0_30px_rgba(0,255,65,0.12)]"
+                                                    />
+                                                </div>
+                                            )}
                                         </div>
-                                    )}
+                                    </div>
 
-                                    {previewFile.fileName === 'matric_marksheet.jpg' && (
-                                        <div className="border-2 border-[#00ff41]/40 bg-black/90 p-4 sm:p-8 space-y-6 max-w-3xl mx-auto">
-                                            <div className="text-center border-b-2 border-[#00ff41]/30 pb-4">
-                                                <h3 className="text-lg sm:text-2xl font-black text-[#00ff41] mb-2">SECONDARY SCHOOL CERTIFICATE</h3>
-                                                <p className="text-xs opacity-60">MATRIC EXAMINATION MARKSHEET</p>
-                                            </div>
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                                                <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">NAME</span><span className="font-bold">{personalData.education.matricMarksheet.studentName}</span></div>
-                                                <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">ROLL NUMBER</span><span className="font-bold">{personalData.education.matricMarksheet.rollNumber}</span></div>
-                                                <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">BOARD</span><span className="font-bold">{personalData.education.matricMarksheet.board}</span></div>
-                                                <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">YEAR</span><span className="font-bold">{personalData.education.matricMarksheet.year}</span></div>
-                                            </div>
-                                            <div className="border border-[#00ff41]/30 overflow-x-auto">
-                                                <table className="w-full text-xs sm:text-sm">
-                                                    <thead>
-                                                        <tr className="bg-[#00ff41]/10 border-b-2 border-[#00ff41]/30">
-                                                            <th className="text-left py-2.5 px-3 font-black">SUBJECT</th>
-                                                            <th className="text-center py-2.5 px-3 font-black">MAX</th>
-                                                            <th className="text-center py-2.5 px-3 font-black">OBTAINED</th>
-                                                            <th className="text-center py-2.5 px-3 font-black">GRADE</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        {personalData.education.matricMarksheet.subjects.map((sub: any, i: number) => (
-                                                            <tr key={i} className="border-b border-[#00ff41]/10 hover:bg-[#00ff41]/5">
-                                                                <td className="py-2.5 px-3">{sub.name}</td>
-                                                                <td className="text-center py-2.5 px-3 opacity-70">{sub.totalMarks}</td>
-                                                                <td className="text-center py-2.5 px-3 font-bold">{sub.obtainedMarks}</td>
-                                                                <td className="text-center py-2.5 px-3"><span className="px-2 py-0.5 bg-[#00ff41]/20 text-[#00ff41] font-bold">{sub.grade}</span></td>
-                                                            </tr>
-                                                        ))}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                            <div className="grid grid-cols-3 gap-3 pt-4 border-t-2 border-[#00ff41]/30">
-                                                <div className="text-center p-3 bg-[#00ff41]/5 border border-[#00ff41]/20"><span className="text-[10px] opacity-50 block mb-1">TOTAL</span><span className="text-base sm:text-xl font-black">{personalData.education.matricMarksheet.totalMarks}</span></div>
-                                                <div className="text-center p-3 bg-[#00ff41]/5 border border-[#00ff41]/20"><span className="text-[10px] opacity-50 block mb-1">PERCENT</span><span className="text-base sm:text-xl font-black text-[#00ff41]">{personalData.education.matricMarksheet.percentage}</span></div>
-                                                <div className="text-center p-3 bg-[#00ff41]/10 border-2 border-[#00ff41]/40"><span className="text-[10px] opacity-50 block mb-1">GRADE</span><span className="text-lg sm:text-2xl font-black text-[#00ff41]">{personalData.education.matricMarksheet.grade}</span></div>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {previewFile.fileName === 'fsc_marksheet.jpg' && (
-                                        <div className="border-2 border-[#00ff41]/40 bg-black/90 p-4 sm:p-8 space-y-6 max-w-3xl mx-auto">
-                                            <div className="text-center border-b-2 border-[#00ff41]/30 pb-4">
-                                                <h3 className="text-lg sm:text-2xl font-black text-[#00ff41] mb-2">HIGHER SECONDARY SCHOOL CERTIFICATE</h3>
-                                                <p className="text-xs opacity-60">FSC EXAMINATION MARKSHEET</p>
-                                            </div>
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                                                <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">NAME</span><span className="font-bold">{personalData.education.fscMarksheet.studentName}</span></div>
-                                                <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">ROLL NUMBER</span><span className="font-bold">{personalData.education.fscMarksheet.rollNumber}</span></div>
-                                                <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">BOARD</span><span className="font-bold">{personalData.education.fscMarksheet.board}</span></div>
-                                                <div className="border-l-2 border-[#00ff41]/30 pl-3"><span className="text-xs opacity-50 block">GROUP</span><span className="font-bold">{personalData.education.fscMarksheet.group}</span></div>
-                                            </div>
-                                            <div className="border border-[#00ff41]/30 overflow-x-auto">
-                                                <table className="w-full text-xs sm:text-sm">
-                                                    <thead>
-                                                        <tr className="bg-[#00ff41]/10 border-b-2 border-[#00ff41]/30">
-                                                            <th className="text-left py-2.5 px-3 font-black">SUBJECT</th>
-                                                            <th className="text-center py-2.5 px-3 font-black">MAX</th>
-                                                            <th className="text-center py-2.5 px-3 font-black">OBTAINED</th>
-                                                            <th className="text-center py-2.5 px-3 font-black">GRADE</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        {personalData.education.fscMarksheet.subjects.map((sub: any, i: number) => (
-                                                            <tr key={i} className="border-b border-[#00ff41]/10 hover:bg-[#00ff41]/5">
-                                                                <td className="py-2.5 px-3">{sub.name}</td>
-                                                                <td className="text-center py-2.5 px-3 opacity-70">{sub.totalMarks}</td>
-                                                                <td className="text-center py-2.5 px-3 font-bold">{sub.obtainedMarks}</td>
-                                                                <td className="text-center py-2.5 px-3"><span className="px-2 py-0.5 bg-[#00ff41]/20 text-[#00ff41] font-bold">{sub.grade}</span></td>
-                                                            </tr>
-                                                        ))}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                            <div className="grid grid-cols-3 gap-3 pt-4 border-t-2 border-[#00ff41]/30">
-                                                <div className="text-center p-3 bg-[#00ff41]/5 border border-[#00ff41]/20"><span className="text-[10px] opacity-50 block mb-1">TOTAL</span><span className="text-base sm:text-xl font-black">{personalData.education.fscMarksheet.totalMarks}</span></div>
-                                                <div className="text-center p-3 bg-[#00ff41]/5 border border-[#00ff41]/20"><span className="text-[10px] opacity-50 block mb-1">PERCENT</span><span className="text-base sm:text-xl font-black text-[#00ff41]">{personalData.education.fscMarksheet.percentage}</span></div>
-                                                <div className="text-center p-3 bg-[#00ff41]/10 border-2 border-[#00ff41]/40"><span className="text-[10px] opacity-50 block mb-1">GRADE</span><span className="text-lg sm:text-2xl font-black text-[#00ff41]">{personalData.education.fscMarksheet.grade}</span></div>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {previewFile.fileName === 'adcs_degree.jpg' && (
-                                        <div className="border border-[#00ff41]/30 bg-black/80 p-4 sm:p-6 space-y-4">
-                                            <h3 className="text-base sm:text-lg font-black text-[#00ff41] mb-4 border-b border-[#00ff41]/20 pb-2">ADCS_DEGREE</h3>
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
-                                                <div><span className="opacity-50">NAME:</span> <span className="font-bold">{personalData.education.adcs.studentName}</span></div>
-                                                <div><span className="opacity-50">REG_NO:</span> <span className="font-bold">{personalData.education.adcs.registrationNumber}</span></div>
-                                                <div><span className="opacity-50">PROGRAM:</span> <span className="font-bold">{personalData.education.adcs.program}</span></div>
-                                                <div><span className="opacity-50">CGPA:</span> <span className="font-bold text-[#00ff41]">{personalData.education.adcs.cgpa}</span></div>
-                                                <div><span className="opacity-50">INSTITUTION:</span> <span className="font-bold">{personalData.education.adcs.institution}</span></div>
-                                                <div><span className="opacity-50">YEAR:</span> <span className="font-bold">{personalData.education.adcs.year}</span></div>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {previewFile.fileName === 'matric_degree.jpg' && (
-                                        <div className="border-2 border-[#00ff41]/40 bg-black/90 p-5 sm:p-8 max-w-2xl mx-auto text-center space-y-5">
-                                            <div className="border-b-2 border-[#00ff41]/30 pb-4">
-                                                <h3 className="text-xl sm:text-3xl font-black text-[#00ff41] mb-2">DEGREE CERTIFICATE</h3>
-                                                <p className="text-xs opacity-60">SECONDARY SCHOOL CERTIFICATE</p>
-                                            </div>
-                                            <div><p className="text-xs opacity-50 mb-1">This is to certify that</p><p className="text-xl sm:text-2xl font-black text-[#00ff41]">{personalData.education.matricDegree.studentName}</p></div>
-                                            <div><p className="text-xs opacity-50 mb-1">Son/Daughter of</p><p className="text-lg font-bold">{personalData.education.matricDegree.fatherName}</p></div>
-                                            <p className="text-sm font-bold">{personalData.education.matricDegree.examination}</p>
-                                            <div className="grid grid-cols-2 gap-4 py-4 border-y border-[#00ff41]/20">
-                                                <div><span className="text-xs opacity-50 block">ROLL NUMBER</span><span className="font-bold">{personalData.education.matricDegree.rollNumber}</span></div>
-                                                <div><span className="text-xs opacity-50 block">YEAR</span><span className="font-bold">{personalData.education.matricDegree.year}</span></div>
-                                            </div>
-                                            <div><p className="text-xs opacity-50 mb-1">GRADE OBTAINED</p><p className="text-2xl sm:text-3xl font-black text-[#00ff41]">{personalData.education.matricDegree.grade}</p></div>
-                                            <div className="text-xs opacity-40"><p>{personalData.education.matricDegree.board}</p><p className="mt-1">Issued: {personalData.education.matricDegree.dateOfIssue}</p></div>
-                                        </div>
-                                    )}
-
-                                    {previewFile.fileName === 'fsc_degree.jpg' && (
-                                        <div className="border-2 border-[#00ff41]/40 bg-black/90 p-5 sm:p-8 max-w-2xl mx-auto text-center space-y-5">
-                                            <div className="border-b-2 border-[#00ff41]/30 pb-4">
-                                                <h3 className="text-xl sm:text-3xl font-black text-[#00ff41] mb-2">DEGREE CERTIFICATE</h3>
-                                                <p className="text-xs opacity-60">HIGHER SECONDARY SCHOOL CERTIFICATE</p>
-                                            </div>
-                                            <div><p className="text-xs opacity-50 mb-1">This is to certify that</p><p className="text-xl sm:text-2xl font-black text-[#00ff41]">{personalData.education.fscDegree.studentName}</p></div>
-                                            <div><p className="text-xs opacity-50 mb-1">Son/Daughter of</p><p className="text-lg font-bold">{personalData.education.fscDegree.fatherName}</p></div>
-                                            <div><p className="text-sm font-bold">{personalData.education.fscDegree.examination}</p><p className="text-xs opacity-70 mt-1">Group: {personalData.education.fscDegree.group}</p></div>
-                                            <div className="grid grid-cols-2 gap-4 py-4 border-y border-[#00ff41]/20">
-                                                <div><span className="text-xs opacity-50 block">ROLL NUMBER</span><span className="font-bold">{personalData.education.fscDegree.rollNumber}</span></div>
-                                                <div><span className="text-xs opacity-50 block">YEAR</span><span className="font-bold">{personalData.education.fscDegree.year}</span></div>
-                                            </div>
-                                            <div><p className="text-xs opacity-50 mb-1">GRADE OBTAINED</p><p className="text-2xl sm:text-3xl font-black text-[#00ff41]">{personalData.education.fscDegree.grade}</p></div>
-                                            <div className="text-xs opacity-40"><p>{personalData.education.fscDegree.board}</p><p className="mt-1">Issued: {personalData.education.fscDegree.dateOfIssue}</p></div>
-                                        </div>
-                                    )}
-
-                                    {previewFile.fileName === 'APScharacterCertificate.jpg' && (
-                                        <div className="border border-[#00ff41]/30 bg-black/80 p-4 sm:p-6 space-y-4">
-                                            <h3 className="text-base sm:text-lg font-black text-[#00ff41] mb-4 border-b border-[#00ff41]/20 pb-2">CHARACTER_CERTIFICATE</h3>
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
-                                                <div><span className="opacity-50">NAME:</span> <span className="font-bold">{personalData.education.apsCharacter.studentName}</span></div>
-                                                <div><span className="opacity-50">FATHER_NAME:</span> <span className="font-bold">{personalData.education.apsCharacter.fatherName}</span></div>
-                                                <div className="sm:col-span-2"><span className="opacity-50">SCHOOL:</span> <span className="font-bold">{personalData.education.apsCharacter.school}</span></div>
-                                                <div><span className="opacity-50">LOCATION:</span> <span className="font-bold">{personalData.education.apsCharacter.location}</span></div>
-                                                <div><span className="opacity-50">PERIOD:</span> <span className="font-bold">{personalData.education.apsCharacter.period}</span></div>
-                                                <div><span className="opacity-50">CONDUCT:</span> <span className="font-bold text-[#00ff41]">{personalData.education.apsCharacter.conduct}</span></div>
-                                                <div><span className="opacity-50">CHARACTER:</span> <span className="font-bold text-[#00ff41]">{personalData.education.apsCharacter.character}</span></div>
-                                                <div><span className="opacity-50">PRINCIPAL:</span> <span className="font-bold">{personalData.education.apsCharacter.principalName}</span></div>
-                                                <div><span className="opacity-50">ISSUE_DATE:</span> <span className="font-bold">{personalData.education.apsCharacter.dateOfIssue}</span></div>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {['kiuAdmissionFeeSlip.jpg', 'kiuAdmissionSlipChalan.jpg', '70tyBikeDoc.jpg'].includes(previewFile.fileName) && (
-                                        <div className="flex items-center justify-center p-2 sm:p-4">
-                                            <img
-                                                src={`/api/vault/files/${previewFile.fileName}`}
-                                                alt={previewFile.name}
-                                                className="max-w-full max-h-[75vh] object-contain border border-[#00ff41]/25 shadow-[0_0_30px_rgba(0,255,65,0.12)]"
-                                            />
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div className="p-2.5 border-t border-[#00ff41]/30 bg-black text-[10px] text-[#00ff41]/70 flex justify-between">
-                                <span>STATUS: DECRYPTED</span>
-                                <span>AES-256-GCM // VERIFIED</span>
-                            </div>
-                        </motion.div>
-                    </motion.div>
+                                    <div className="p-2.5 border-t border-[#00ff41]/30 bg-black text-[10px] text-[#00ff41]/70 flex justify-between shrink-0">
+                                        <span>STATUS: DECRYPTED</span>
+                                        <span>AES-256-GCM // VERIFIED</span>
+                                    </div>
+                                </motion.div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>,
+                    document.body
                 )}
-            </AnimatePresence>
 
             {/* Kill Session Confirmation Modal (Portaled to document.body so it ALWAYS centers in viewport) */}
             {portalReady &&

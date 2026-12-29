@@ -1,10 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowUp } from 'lucide-react';
 
 export default function ScrollToTop() {
+    const pathname = usePathname();
     const [isVisible, setIsVisible] = useState(false);
 
     useEffect(() => {
@@ -27,6 +29,8 @@ export default function ScrollToTop() {
         });
     };
 
+    if (pathname?.startsWith('/vault')) return null;
+
     return (
         <AnimatePresence>
             {isVisible && (
@@ -35,14 +39,14 @@ export default function ScrollToTop() {
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.5, y: 20 }}
                     onClick={scrollToTop}
-                    className="fixed bottom-24 left-6 sm:left-10 z-[60] p-3 rounded-xl bg-[var(--primary)] text-white shadow-lg shadow-[var(--primary)]/30 hover:shadow-[var(--primary)]/50 transition-all active:scale-95 group transition-colors"
+                    className="fixed bottom-28 left-2 lg:bottom-12 lg:left-3 z-[60] p-2.5 rounded-lg bg-black/85 border border-[var(--primary)]/60 text-[var(--primary)] shadow-lg hover:bg-[var(--primary)] hover:text-white transition-all active:scale-95 group cursor-pointer"
                     aria-label="Scroll to top"
                 >
-                    <ArrowUp className="w-5 h-5 group-hover:-translate-y-1 transition-transform duration-300" />
+                    <ArrowUp className="w-4 h-4 group-hover:-translate-y-0.5 transition-transform duration-300" />
 
                     {/* Tooltip */}
-                    <span className="absolute -top-10 left-1/2 -translate-x-1/2 px-2 py-1 bg-black text-white text-[9px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-                        Back to Top
+                    <span className="absolute left-12 top-1/2 -translate-y-1/2 px-2 py-1 bg-black border border-[var(--primary)]/40 text-[var(--primary)] font-mono text-[9px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                        [ TOP // 0x00 ]
                     </span>
                 </motion.button>
             )}
