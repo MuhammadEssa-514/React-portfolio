@@ -155,41 +155,55 @@ export default function ThemeSettings() {
             <AnimatePresence>
                 {isOpen && (
                     <motion.div
-                        initial={{ opacity: 0, y: 15, scale: 0.9, filter: 'blur(10px)' }}
-                        animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
-                        exit={{ opacity: 0, y: 15, scale: 0.9, filter: 'blur(10px)' }}
-                        className="absolute right-0 mt-3 w-80 bg-white/90 dark:bg-black/90 backdrop-blur-xl border border-gray-200 dark:border-white/10 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.2)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)] p-5 z-50 overflow-hidden"
+                        initial={{ opacity: 0, y: 12, scale: 0.94 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 12, scale: 0.94 }}
+                        transition={{ duration: 0.18 }}
+                        className="fixed right-2 top-16 md:absolute md:right-0 md:top-auto md:mt-3 w-[min(296px,calc(100vw-16px))] max-h-[calc(100dvh-140px)] overflow-y-auto vault-scroll bg-[#040b06]/98 backdrop-blur-xl border border-[#00ff41]/45 rounded-xl shadow-[0_0_40px_rgba(0,0,0,0.85),0_0_20px_rgba(0,255,65,0.15)] p-3.5 z-[70] font-mono text-white"
                     >
                         {/* Header */}
-                        <div className="flex items-center justify-between mb-6">
+                        <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-[#00ff41]/20">
                             <div>
-                                <h3 className="text-sm font-bold text-gray-900 dark:text-white tracking-tight">Studio Settings</h3>
-                                <p className="text-[10px] text-gray-500 dark:text-gray-400">Personalize your experience</p>
+                                <h3 className="text-xs font-bold text-[#00ff41] tracking-wider uppercase flex items-center gap-1.5">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-[#00ff41] animate-pulse" />
+                                    SYS_CONFIG
+                                </h3>
+                                <p className="text-[9px] text-gray-400">Personalize interface</p>
                             </div>
-                            <button
-                                onClick={toggleTheme}
-                                className="p-2 rounded-xl bg-gray-100 dark:bg-white/5 hover:bg-gray-200 dark:hover:bg-white/10 transition-all border border-gray-200 dark:border-white/10"
-                            >
-                                {isDark ? <Sun className="w-4 h-4 text-orange-400" /> : <Moon className="w-4 h-4 text-indigo-500" />}
-                            </button>
+                            <div className="flex items-center gap-1.5">
+                                <button
+                                    onClick={toggleTheme}
+                                    title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                                    className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 transition-all border border-[#00ff41]/25 cursor-pointer"
+                                >
+                                    {isDark ? <Sun className="w-3.5 h-3.5 text-orange-400" /> : <Moon className="w-3.5 h-3.5 text-cyan-400" />}
+                                </button>
+                                <button
+                                    onClick={() => setIsOpen(false)}
+                                    aria-label="Close settings"
+                                    className="p-1.5 rounded-lg bg-white/5 hover:bg-red-500/20 text-gray-400 hover:text-red-400 transition-all border border-white/10 cursor-pointer"
+                                >
+                                    <X className="w-3.5 h-3.5" />
+                                </button>
+                            </div>
                         </div>
 
                         {/* Colors */}
-                        <div className="space-y-3 mb-6">
-                            <h4 className="text-xs font-medium text-gray-500 dark:text-gray-400 flex items-center gap-2">
+                        <div className="space-y-2 mb-3.5">
+                            <h4 className="text-[10px] font-bold text-cyan-400/90 uppercase tracking-wider flex items-center gap-1.5">
                                 <Palette className="w-3 h-3" /> Theme Color
                             </h4>
-                            <div className="grid grid-cols-5 gap-2">
+                            <div className="flex items-center justify-between gap-1.5">
                                 {COLORS.map((color) => (
                                     <button
                                         key={color.name}
                                         onClick={() => changeColor(color)}
-                                        className="w-8 h-8 rounded-full flex items-center justify-center transition-transform hover:scale-110 relative"
+                                        className="w-7 h-7 rounded-full flex items-center justify-center transition-transform hover:scale-110 relative border border-white/20 cursor-pointer shrink-0"
                                         style={{ backgroundColor: color.primary }}
                                         title={color.name}
                                     >
                                         {primaryColor === color.primary && (
-                                            <Check className="w-4 h-4 text-white drop-shadow-md" />
+                                            <Check className="w-3.5 h-3.5 text-white drop-shadow-md" />
                                         )}
                                     </button>
                                 ))}
@@ -197,18 +211,18 @@ export default function ThemeSettings() {
                         </div>
 
                         {/* Typography */}
-                        <div className="space-y-3 mb-6">
-                            <h4 className="text-xs font-medium text-gray-500 dark:text-gray-400 flex items-center gap-2">
+                        <div className="space-y-2 mb-3.5">
+                            <h4 className="text-[10px] font-bold text-cyan-400/90 uppercase tracking-wider flex items-center gap-1.5">
                                 <Type className="w-3 h-3" /> Typography
                             </h4>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            <div className="grid grid-cols-3 gap-1.5">
                                 {FONTS.map((font) => (
                                     <button
                                         key={font.name}
                                         onClick={() => changeFont(font)}
-                                        className={`px-2 py-2 rounded-lg border text-[10px] font-medium transition-all ${currentFont === font.value
-                                            ? 'border-primary bg-primary/10 text-primary'
-                                            : 'border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-400 hover:border-primary/50'
+                                        className={`px-2 py-1.5 rounded-lg border text-[10px] font-medium transition-all cursor-pointer ${currentFont === font.value
+                                            ? 'border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--primary)]'
+                                            : 'border-white/10 text-gray-300 hover:border-[var(--primary)]/50'
                                             }`}
                                         style={{ fontFamily: font.value }}
                                     >
@@ -218,22 +232,24 @@ export default function ThemeSettings() {
                             </div>
                         </div>
 
-                        {/* Spider Cursor Style */}
-                        <div className="space-y-3 pt-4 border-t border-gray-100 dark:border-white/5">
+                        {/* Interactive Cursor */}
+                        <div className="space-y-2 pt-2.5 border-t border-[#00ff41]/15">
                             <div className="flex items-center justify-between">
-                                <h4 className="text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+                                <h4 className="text-[10px] font-bold text-cyan-400/90 uppercase tracking-wider">
                                     Interactive Cursor
                                 </h4>
-                                <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[8px] font-black uppercase">Alpha</span>
+                                <span className="px-1.5 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] text-[8px] font-black uppercase">
+                                    ALPHA
+                                </span>
                             </div>
                             <div className="grid grid-cols-3 gap-1.5">
                                 {['Web', 'Simple', 'Crosshair', 'Arrow', 'Target', 'None'].map((s) => (
                                     <button
                                         key={s}
                                         onClick={() => changeCursor(s.toLowerCase())}
-                                        className={`py-2 rounded-xl border text-[9px] font-bold tracking-tight transition-all active:scale-95 ${cursorStyle === s.toLowerCase()
-                                            ? 'border-primary bg-primary/10 text-primary shadow-[0_0_15px_rgba(249,115,22,0.1)]'
-                                            : 'border-gray-200 dark:border-white/5 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-white/20'
+                                        className={`py-1.5 rounded-lg border text-[9px] font-bold tracking-tight transition-all active:scale-95 cursor-pointer ${cursorStyle === s.toLowerCase()
+                                            ? 'border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--primary)]'
+                                            : 'border-white/10 text-gray-300 hover:border-white/25'
                                             }`}
                                     >
                                         {s}
@@ -243,18 +259,18 @@ export default function ThemeSettings() {
                         </div>
 
                         {/* Footer Actions */}
-                        <div className="mt-6 flex gap-2">
+                        <div className="mt-3.5 pt-2.5 border-t border-[#00ff41]/15 flex gap-2">
                             <button
                                 onClick={resetDefaults}
-                                className="flex-1 py-2 rounded-xl text-[10px] font-bold text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+                                className="flex-1 py-1.5 rounded-lg border border-white/10 text-[10px] font-bold text-gray-400 hover:text-white hover:border-white/25 transition-colors cursor-pointer"
                             >
-                                Reset Defaults
+                                RESET
                             </button>
                             <button
                                 onClick={() => setIsOpen(false)}
-                                className="px-6 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-black text-[10px] font-bold hover:opacity-90 transition-opacity"
+                                className="px-5 py-1.5 rounded-lg bg-[var(--primary)] text-white text-[10px] font-bold hover:opacity-90 transition-opacity cursor-pointer"
                             >
-                                Done
+                                DONE
                             </button>
                         </div>
 

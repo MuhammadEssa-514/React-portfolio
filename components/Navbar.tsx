@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
 import {
     Home, User, Code2, Briefcase, Layout, Mail,
-    GraduationCap, MessageSquare, ChevronDown, Star, LogIn, Terminal
+    GraduationCap, MessageSquare, ChevronDown, ChevronLeft, ChevronRight, Star, LogIn, Terminal
 } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import ThemeSettings from './ThemeSettings';
@@ -53,6 +53,9 @@ const navGroups: NavGroup[] = [
 export default function Navbar() {
     const [activeSection, setActiveSection] = useState('home');
     const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+    const [canScrollLeft, setCanScrollLeft] = useState(false);
+    const [canScrollRight, setCanScrollRight] = useState(true);
+    const bottomNavRef = useRef<HTMLDivElement>(null);
     const pathname = usePathname();
     const { scrollYProgress } = useScroll();
     const scaleX = useSpring(scrollYProgress, {
@@ -60,6 +63,25 @@ export default function Navbar() {
         damping: 30,
         restDelta: 0.001
     });
+
+    const updateBottomScroll = () => {
+        const el = bottomNavRef.current;
+        if (!el) return;
+        setCanScrollLeft(el.scrollLeft > 6);
+        setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 6);
+    };
+
+    const scrollBottomNav = (dir: 'left' | 'right') => {
+        const el = bottomNavRef.current;
+        if (!el) return;
+        el.scrollBy({ left: dir === 'right' ? 140 : -140, behavior: 'smooth' });
+    };
+
+    useEffect(() => {
+        updateBottomScroll();
+        window.addEventListener('resize', updateBottomScroll);
+        return () => window.removeEventListener('resize', updateBottomScroll);
+    }, []);
 
     const handleAction = (id: string) => {
         if (id === 'chat') {
@@ -135,7 +157,7 @@ export default function Navbar() {
                     <div className="flex items-center justify-between h-16 md:h-20 gap-2">
                         <div className="flex items-center flex-shrink-0">
                             <Link href="/" className="group flex items-center hover:scale-105 transition-all duration-300 h-full">
-                                <div className="h-14 md:h-20 w-28 sm:w-36 lg:w-44 xl:w-52 bg-primary" style={{
+                                <div className="h-14 md:h-20 w-24 sm:w-36 lg:w-44 xl:w-52 bg-primary" style={{
                                     WebkitMaskImage: "url('/logo_transparent.png')", maskImage: "url('/logo_transparent.png')",
                                     WebkitMaskSize: "contain", maskSize: "contain", WebkitMaskRepeat: "no-repeat",
                                     maskRepeat: "no-repeat", WebkitMaskPosition: "left", maskPosition: "left"
@@ -228,27 +250,31 @@ export default function Navbar() {
                         </div>
 
                         {/* Mobile & Small Desktop Actions */}
-                        <div className="flex lg:hidden items-center gap-2">
+                        <div className="flex lg:hidden items-center gap-1 sm:gap-2">
                             <button
                                 onClick={() => window.dispatchEvent(new Event('open-cmd-palette'))}
                                 title="Command Terminal"
                                 aria-label="Open Command Terminal"
-                                className="p-2 rounded-full bg-primary/10 text-primary hover:bg-primary/20"
+                                className="p-1.5 sm:p-2 rounded-lg border border-primary/35 dark:border-[#00ff41]/35 bg-primary/10 dark:bg-[#00ff41]/10 text-primary dark:text-[#00ff41] hover:bg-primary/20 transition-colors"
                             >
-                                <Terminal className="w-5 h-5" />
+                                <Terminal className="w-4 h-4 sm:w-5 sm:h-5" />
                             </button>
-                            <button onClick={() => handleAction('whatsapp')} className="p-2 rounded-full bg-green-500/10 text-green-500 hover:bg-green-500/20"><FaWhatsapp className="w-5 h-5" /></button>
-                            <button onClick={() => handleAction('chat')} className="p-2 rounded-full bg-primary/10 text-primary hover:bg-primary/20"><MessageSquare className="w-5 h-5" /></button>
+                            <button onClick={() => handleAction('whatsapp')} className="p-1.5 sm:p-2 rounded-lg border border-green-500/35 bg-green-500/10 text-green-500 hover:bg-green-500/20 transition-colors">
+                                <FaWhatsapp className="w-4 h-4 sm:w-5 sm:h-5" />
+                            </button>
+                            <button onClick={() => handleAction('chat')} className="p-1.5 sm:p-2 rounded-lg border border-primary/35 bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+                                <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5" />
+                            </button>
                             <Link
                                 href="/login"
                                 title="Login"
                                 aria-label="Login"
-                                className={`p-2 rounded-full transition-colors ${pathname === '/login'
-                                    ? 'bg-primary/10 text-primary'
-                                    : 'hover:bg-gray-100 dark:hover:bg-white/10 text-gray-700 dark:text-gray-300 hover:text-primary'
+                                className={`p-1.5 sm:p-2 rounded-lg border transition-colors ${pathname === '/login'
+                                    ? 'border-primary/50 bg-primary/15 text-primary'
+                                    : 'border-gray-200 dark:border-white/10 hover:border-primary/35 text-gray-700 dark:text-gray-300 hover:text-primary'
                                     }`}
                             >
-                                <LogIn className="w-5 h-5" />
+                                <LogIn className="w-4 h-4 sm:w-5 sm:h-5" />
                             </Link>
                             <ThemeSettings />
                         </div>
@@ -256,22 +282,77 @@ export default function Navbar() {
                 </div>
             </nav>
 
-            {/* Mobile Bottom Navigation (Flattened for ease of use) */}
-            <nav className="fixed bottom-0 left-0 right-0 z-50 lg:hidden pb-[safe-area-inset-bottom]">
-                <div className="bg-white/80 dark:bg-black/95 backdrop-blur-2xl border-t border-gray-200/50 dark:border-white/10 rounded-t-3xl shadow-[0_-20px_50px_rgba(0,0,0,0.2)] px-4 py-3 pb-8 overflow-x-auto scrollbar-hide flex items-center gap-6 justify-start">
-                    {navGroups.flatMap((g): (NavItem | NavGroup)[] => g.items ? g.items : [g]).map((item) => {
-                        const Icon = item.icon;
-                        const active = isActive(item);
-                        return (
-                            <Link key={item.id} href={item.href!} onClick={() => setActiveSection(item.id)} className="flex-shrink-0">
-                                <div className="relative flex flex-col items-center gap-1.5 group min-w-[50px]">
-                                    <motion.div whileTap={{ scale: 0.9 }} className={`p-2.5 rounded-2xl transition-all ${active ? 'bg-primary text-white shadow-lg' : 'bg-gray-100 dark:bg-white/5 text-gray-500'}`}><Icon className="w-5 h-5" /></motion.div>
-                                    <span className={`text-[10px] font-bold ${active ? 'text-primary' : 'text-gray-500'}`}>{item.name}</span>
-                                    {active && <motion.div layoutId="bottomNav" className="absolute -top-3 w-1.5 h-1.5 bg-primary rounded-full" />}
-                                </div>
-                            </Link>
-                        );
-                    })}
+            {/* Mobile Bottom Navigation (Hacker Cyber HUD Dock) */}
+            <nav className="fixed bottom-2 left-2 right-2 z-50 lg:hidden pb-[safe-area-inset-bottom]">
+                <div className="relative bg-[#030905]/95 backdrop-blur-2xl border border-[var(--primary)]/45 rounded-2xl shadow-[0_0_30px_rgba(0,0,0,0.85),0_0_18px_rgba(0,255,65,0.12)] px-2 py-1.5 overflow-hidden">
+                    {/* Corner HUD Ticks */}
+                    <span className="absolute top-0 left-0 w-2 h-2 border-t-2 border-l-2 border-[var(--primary)] pointer-events-none z-20" />
+                    <span className="absolute top-0 right-0 w-2 h-2 border-t-2 border-r-2 border-[var(--primary)] pointer-events-none z-20" />
+                    <span className="absolute bottom-0 left-0 w-2 h-2 border-b-2 border-l-2 border-[var(--primary)] pointer-events-none z-20" />
+                    <span className="absolute bottom-0 right-0 w-2 h-2 border-b-2 border-r-2 border-[var(--primary)] pointer-events-none z-20" />
+
+                    <div className="flex items-center gap-1">
+                        {/* Left Scroll Arrow */}
+                        <button
+                            type="button"
+                            onClick={() => scrollBottomNav('left')}
+                            disabled={!canScrollLeft}
+                            aria-label="Scroll menu left"
+                            className={`shrink-0 p-1 rounded-lg border transition-all ${canScrollLeft
+                                ? 'border-[var(--primary)]/50 bg-[var(--primary)]/15 text-[var(--primary)] cursor-pointer hover:bg-[var(--primary)]/25'
+                                : 'border-white/10 bg-white/[0.02] text-gray-600 opacity-40 cursor-default'
+                                }`}
+                        >
+                            <ChevronLeft className={`w-3.5 h-3.5 ${canScrollLeft ? 'animate-pulse' : ''}`} />
+                        </button>
+
+                        <div
+                            ref={bottomNavRef}
+                            onScroll={updateBottomScroll}
+                            className="flex-1 min-w-0 overflow-x-auto scrollbar-hide flex items-center gap-1.5 justify-start font-mono"
+                        >
+                            {navGroups.flatMap((g): (NavItem | NavGroup)[] => g.items ? g.items : [g]).map((item) => {
+                                const Icon = item.icon;
+                                const active = isActive(item);
+                                return (
+                                    <Link key={item.id} href={item.href!} onClick={() => setActiveSection(item.id)} className="flex-shrink-0">
+                                        <motion.div
+                                            whileTap={{ scale: 0.92 }}
+                                            className={`relative flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-lg border transition-all min-w-[50px] ${active
+                                                ? 'border-[var(--primary)]/70 bg-[var(--primary)]/15 text-[var(--primary)] shadow-[0_0_10px_rgba(0,255,65,0.2)]'
+                                                : 'border-white/5 bg-white/[0.03] text-gray-400 hover:text-[var(--primary)] hover:border-[var(--primary)]/30'
+                                                }`}
+                                        >
+                                            <Icon className="w-3.5 h-3.5" />
+                                            <span className="text-[8px] font-bold uppercase tracking-wider leading-tight">
+                                                {item.name}
+                                            </span>
+                                            {active && (
+                                                <motion.div
+                                                    layoutId="bottomNav"
+                                                    className="w-4 h-[2px] rounded-full bg-[var(--primary)] shadow-[0_0_6px_var(--primary)]"
+                                                />
+                                            )}
+                                        </motion.div>
+                                    </Link>
+                                );
+                            })}
+                        </div>
+
+                        {/* Right Scroll Arrow */}
+                        <button
+                            type="button"
+                            onClick={() => scrollBottomNav('right')}
+                            disabled={!canScrollRight}
+                            aria-label="Scroll menu right"
+                            className={`shrink-0 p-1 rounded-lg border transition-all ${canScrollRight
+                                ? 'border-[var(--primary)]/50 bg-[var(--primary)]/15 text-[var(--primary)] cursor-pointer hover:bg-[var(--primary)]/25'
+                                : 'border-white/10 bg-white/[0.02] text-gray-600 opacity-40 cursor-default'
+                                }`}
+                        >
+                            <ChevronRight className={`w-3.5 h-3.5 ${canScrollRight ? 'animate-pulse' : ''}`} />
+                        </button>
+                    </div>
                 </div>
             </nav>
         </>
