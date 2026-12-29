@@ -128,14 +128,14 @@ export default function Navbar() {
 
     return (
         <>
-            <nav className="fixed top-0 w-full z-50 border-b border-gray-200 dark:border-white/5 bg-white/80 dark:bg-black/80 backdrop-blur-md transition-colors duration-300">
-                <motion.div className="absolute top-0 left-0 right-0 h-[3px] bg-primary origin-left z-50" style={{ scaleX }} />
+            <nav className="fixed top-0 w-full z-50 border-b border-primary/25 dark:border-[#00ff41]/25 bg-white/85 dark:bg-black/85 backdrop-blur-md transition-colors duration-300">
+                <motion.div className="absolute top-0 left-0 right-0 h-[3px] bg-[var(--primary)] origin-left z-50 shadow-[0_0_10px_var(--primary)]" style={{ scaleX }} />
 
-                <div className="w-full px-4 sm:px-6 lg:px-10">
-                    <div className="flex items-center justify-between h-16 md:h-24">
-                        <div className="flex-shrink-0">
+                <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="flex items-center justify-between h-16 md:h-20 gap-2">
+                        <div className="flex items-center flex-shrink-0">
                             <Link href="/" className="group flex items-center hover:scale-105 transition-all duration-300 h-full">
-                                <div className="h-18 md:h-[124px] w-32 md:w-64 bg-primary" style={{
+                                <div className="h-14 md:h-20 w-28 sm:w-36 lg:w-44 xl:w-52 bg-primary" style={{
                                     WebkitMaskImage: "url('/logo_transparent.png')", maskImage: "url('/logo_transparent.png')",
                                     WebkitMaskSize: "contain", maskSize: "contain", WebkitMaskRepeat: "no-repeat",
                                     maskRepeat: "no-repeat", WebkitMaskPosition: "left", maskPosition: "left"
@@ -144,8 +144,8 @@ export default function Navbar() {
                         </div>
 
                         {/* Desktop Menu */}
-                        <div className="hidden lg:block">
-                            <div className="ml-10 flex items-center space-x-1">
+                        <div className="hidden lg:flex items-center min-w-0">
+                            <div className="flex items-center gap-0.5 xl:gap-1 font-mono">
                                 {navGroups.map((group) => (
                                     <div
                                         key={group.id}
@@ -154,11 +154,18 @@ export default function Navbar() {
                                         onMouseLeave={() => setOpenDropdown(null)}
                                     >
                                         {group.items ? (
-                                            <button className={`flex items-center gap-1.5 px-4 py-2 text-sm font-bold transition-all ${isActive(group) ? 'text-primary' : 'text-gray-600 dark:text-gray-400 hover:text-primary'}`}>
-                                                {group.name} <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${openDropdown === group.id ? 'rotate-180' : ''}`} />
+                                            <button className={`relative flex items-center gap-1 px-2.5 xl:px-3 py-1.5 rounded-md text-[11px] xl:text-xs font-bold tracking-wider uppercase transition-all cursor-pointer whitespace-nowrap ${isActive(group)
+                                                ? 'text-[var(--primary)] bg-[var(--primary)]/10 border border-[var(--primary)]/40'
+                                                : 'border border-transparent text-gray-700 dark:text-gray-300 hover:text-[var(--primary)] hover:border-[var(--primary)]/30 hover:bg-[var(--primary)]/5'
+                                                }`}>
+                                                {group.name}
+                                                <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-300 ${openDropdown === group.id ? 'rotate-180' : ''}`} />
                                             </button>
                                         ) : (
-                                            <Link href={group.href!} className={`px-4 py-2 text-sm font-bold transition-all ${isActive(group) ? 'text-primary' : 'text-gray-600 dark:text-gray-400 hover:text-primary'}`}>
+                                            <Link href={group.href!} className={`relative flex items-center px-2.5 xl:px-3 py-1.5 rounded-md text-[11px] xl:text-xs font-bold tracking-wider uppercase transition-all whitespace-nowrap ${isActive(group)
+                                                ? 'text-[var(--primary)] bg-[var(--primary)]/10 border border-[var(--primary)]/40'
+                                                : 'border border-transparent text-gray-700 dark:text-gray-300 hover:text-[var(--primary)] hover:border-[var(--primary)]/30 hover:bg-[var(--primary)]/5'
+                                                }`}>
                                                 {group.name}
                                             </Link>
                                         )}
@@ -169,17 +176,23 @@ export default function Navbar() {
                                                     initial={{ opacity: 0, y: 10, scale: 0.95 }}
                                                     animate={{ opacity: 1, y: 0, scale: 1 }}
                                                     exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                                                    className="absolute top-full left-0 w-48 mt-2 bg-white dark:bg-gray-900 border border-gray-100 dark:border-white/5 rounded-2xl shadow-2xl p-2 z-[60]"
+                                                    className="absolute top-full left-0 w-52 mt-2 bg-white/95 dark:bg-[#040b06]/95 backdrop-blur-xl border border-primary/30 dark:border-[#00ff41]/35 rounded-xl shadow-[0_0_30px_rgba(0,255,65,0.15)] p-2 z-[60] font-mono overflow-hidden"
                                                 >
+                                                    <div className="px-2.5 py-1 mb-1 text-[9px] font-bold tracking-widest text-cyan-600 dark:text-cyan-400/80 border-b border-gray-200 dark:border-[#00ff41]/15 uppercase">
+                                                        // {group.name}_NODES
+                                                    </div>
                                                     {group.items.map((item) => (
                                                         <Link
                                                             key={item.id}
                                                             href={item.href}
                                                             onClick={() => setActiveSection(item.id)}
-                                                            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${isActive(item) ? 'bg-primary/10 text-primary' : 'hover:bg-gray-50 dark:hover:bg-white/5 text-gray-600 dark:text-gray-400 hover:text-primary'}`}
+                                                            className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-bold tracking-wider transition-all ${isActive(item)
+                                                                ? 'bg-[var(--primary)]/15 text-[var(--primary)] border border-[var(--primary)]/35'
+                                                                : 'hover:bg-gray-100 dark:hover:bg-[#00ff41]/10 text-gray-700 dark:text-gray-300 hover:text-[var(--primary)] border border-transparent'
+                                                                }`}
                                                         >
-                                                            <item.icon className="w-4 h-4" />
-                                                            {item.name}
+                                                            <item.icon className="w-3.5 h-3.5 shrink-0" />
+                                                            <span>&gt; {item.name}</span>
                                                         </Link>
                                                     ))}
                                                 </motion.div>
@@ -187,28 +200,28 @@ export default function Navbar() {
                                         </AnimatePresence>
                                     </div>
                                 ))}
-                                <div className="pl-4 border-l border-gray-200 dark:border-white/10 ml-2 flex items-center gap-1">
+                                <div className="pl-2.5 border-l border-gray-200 dark:border-[#00ff41]/20 ml-1.5 flex items-center gap-1 shrink-0">
                                     <button
                                         onClick={() => window.dispatchEvent(new Event('open-cmd-palette'))}
                                         title="Command Terminal (Ctrl+M)"
                                         aria-label="Open Command Terminal"
-                                        className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-primary/30 bg-primary/5 hover:bg-primary/15 text-primary font-mono text-[11px] font-bold tracking-wider transition-all mr-1"
+                                        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-primary/40 dark:border-[#00ff41]/40 bg-primary/5 dark:bg-[#00ff41]/5 hover:bg-primary/15 dark:hover:bg-[#00ff41]/15 text-primary dark:text-[#00ff41] font-mono text-[11px] font-bold tracking-wider transition-all cursor-pointer whitespace-nowrap"
                                     >
-                                        <Terminal className="w-3.5 h-3.5" />
+                                        <Terminal className="w-3.5 h-3.5 shrink-0" />
                                         <span>CMD</span>
-                                        <span className="text-[9px] opacity-70 border border-primary/30 px-1 rounded">⌘M</span>
+                                        <span className="hidden xl:inline text-[9px] opacity-75 border border-current/30 px-1 rounded">⌘M</span>
                                     </button>
                                     <ThemeSettings />
                                     <Link
                                         href="/login"
                                         title="Login"
                                         aria-label="Login"
-                                        className={`p-2 rounded-full transition-colors ${pathname === '/login'
-                                            ? 'bg-primary/10 text-primary'
-                                            : 'hover:bg-gray-100 dark:hover:bg-white/10 text-gray-700 dark:text-gray-300 hover:text-primary'
+                                        className={`p-2 rounded-lg border transition-all ${pathname === '/login'
+                                            ? 'bg-primary/15 border-primary/40 text-primary'
+                                            : 'border-transparent hover:border-primary/35 hover:bg-gray-100 dark:hover:bg-[#00ff41]/10 text-gray-700 dark:text-gray-300 hover:text-primary'
                                             }`}
                                     >
-                                        <LogIn className="w-5 h-5" />
+                                        <LogIn className="w-4 h-4" />
                                     </Link>
                                 </div>
                             </div>
